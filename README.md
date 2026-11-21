@@ -214,12 +214,12 @@ F1-Score: Balance between recall and precision
 - **Feedback received from another team:** More precise documentation. 
 
 ### Responsible AI assessment
-- **Potential harms or affected users:** [Who could be affected and how?]
-- **Privacy and data handling:** [How sensitive information is protected]
-- **Reliability and unsupported claims:** [How outputs are verified or uncertainty is communicated]
-- **Fairness, accessibility, and usability:** [Relevant concerns and tests]
-- **Human oversight:** [Where a human should review or correct outputs]
-- **Remaining limitations:** [What should not be trusted or deployed yet]
+- **Potential harms or affected users:** Our founder is a nonprofit organization that is looking for grant opportunities. If our AI model incorrectly ranks the grants or overlooks some grants, it could miss potential funding sources that could be crucial to Ardook. 
+- **Privacy and data handling:** We should only be focusing on grant descriptions, eligibility requirements, and funding amounts, like location and mission for relevant grants. However, we will not be asking for sensitive info like personal info or anything that could be a risk.  
+- **Reliability and unsupported claims:** We use keyword matching and semantic similarity, but if a score is high, it does not mean it is a good fit, and we should always update the grant information, whether it is current or the grant deadline or such has already passed, so the ranking that the model gives should serve as a recommendation. 
+- **Fairness, accessibility, and usability:** Our model could overlook certain grants due to the wording of the grants, language, and criteria. So our multilingual model of BGE-M3 should be able to improve matching, and the results should be presented in a user-friendly way. 
+- **Human oversight:** For the grant recommendations from the model, the users should themselves verify the grant and verify the eligibility, description, and etc. 
+- **Remaining limitations:** Our model is still in progress, I would say. The ranking might be outdated or incomplete, which might need updating from time to time. So, there might need more testing or real-world deployment. 
 
 ### Final improvements and outcomes
 | Feedback / issue | Change made | Worked? (Yes / Partly / No) | Evidence | Remaining limitation |
@@ -229,6 +229,7 @@ F1-Score: Balance between recall and precision
 ### Individual contributions during that week
 | Member | Final implementation / evaluation / documentation contribution | Result (worked / partly / failed) | Evidence | Reflection / remaining work |
 |---|---|---|---|---|
+| Flora Li | Final Implementation will be done by the end of this week, documentation contribution is I filled out the Peer Testing |Worked| (will input the file that I got for results here after I downloaded it | Combining models with Emily |
 | Avner Chen | Set up and executed Team A4's suite in Google Colab | worked | https://colab.research.google.com/drive/1JZXAIvCXhXxo3Eo6Iq6XOcMLgrncUEsR#scrollTo=lhwGMLYyJppo | [Reflection] |
 
 
