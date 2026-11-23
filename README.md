@@ -19,7 +19,7 @@
 [Explain where authorized data can be accessed. Do not commit personal information, private WhatsApp exports, API keys, credentials, or restricted grant/application records. Use synthetic or anonymized examples in the README.]
 
 ### Known limitations
-[Keep a current list of what the system cannot reliably do.]
+- Since we have not trained/tested on a large amount of data from languages other than English, it isn't clear if the system would perform consistently well on that type of data.
 
 ## Week 5 — Scope: Project Plan
 
