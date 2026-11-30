@@ -4,8 +4,8 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
-from grant_pipeline.cross_encoder import train_cross_encoder_model
-from grant_pipeline.io import load_training_pairs
+from grantpipeline.cross_encoder import train_cross_encoder_model
+from grantpipeline.io import load_training_pairs
 
 
 def resolve_training_file(data_file: str, fallback_file: str) -> str:

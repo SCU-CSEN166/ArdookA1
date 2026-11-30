@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
-from grant_pipeline.orchestrate import CombinedPipelineConfig, run_combined_pipeline
+from grantpipeline.orchestrate import CombinedPipelineConfig, run_combined_pipeline
 
 
 DEFAULT_PROFILE = (

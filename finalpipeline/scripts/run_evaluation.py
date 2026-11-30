@@ -4,8 +4,8 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
-from grant_pipeline.evaluate import evaluate_grants_df, has_ground_truth_column
-from grant_pipeline.io import export_dataframe, load_grants_df
+from grantpipeline.evaluate import evaluate_grants_df, has_ground_truth_column
+from grantpipeline.io import export_dataframe, load_grants_df
 
 
 DEFAULT_PROFILE = (
