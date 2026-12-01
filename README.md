@@ -231,7 +231,7 @@ F1-Score: Balance between recall and precision
 |---|---|---|---|---|
 | Flora Li | Final Implementation will be done by the end of this week, documentation contribution is I filled out the Peer Testing |Worked| (will input the file that I got for results here after I downloaded it | Combining models with Emily |
 | Avner Chen | Set up and executed Team A4's suite in Google Colab | worked | https://colab.research.google.com/drive/1JZXAIvCXhXxo3Eo6Iq6XOcMLgrncUEsR#scrollTo=lhwGMLYyJppo | [Reflection] |
-
+|Emily Ramos | Assisted A4 with testing of our model, combined code from me and Flora's baselines in order to create a staged retrieval-and-reranking/enrichment pipeline| Worked | Model outputs are in files grant_predictions_detailed.xlsx, evaluation_metrics_summary.csv | Updating README file to be clearer to a broader audience |
 
 
 ### Final submission checklist
@@ -253,16 +253,17 @@ F1-Score: Balance between recall and precision
 ### Requirements
 Python 3.9+
 
-### Installation
+### Clone Repository/Requirements Installation 
 ```bash
-cd /path/to/your/project_folder
+git clone <your-github-url>/ArdookA1.git
+cd ArdookA1
 
 # Optional but recommended: create and activate a virtual environment
 python -m venv venv
 source venv/bin/activate        # On Windows, use: venv\Scripts\activate
 
 # Install dependencies
-pip install torch pandas numpy scikit-learn sentence-transformers openpyxl
+pip install -U torch transformers sentencepiece sentence-transformers FlagEmbedding pandas numpy scikit-learn openpyxl langdetect
 
 
 ```
