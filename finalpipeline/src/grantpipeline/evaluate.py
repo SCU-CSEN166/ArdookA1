@@ -1,3 +1,4 @@
+# detailed evaluation metrics
 from typing import Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
@@ -138,12 +139,5 @@ def evaluate_grants_df(
         ground_truth_col=gt_col,
     )
     return scored, metrics_df
-```[cite: 2, 3]
 
 ---
-
-### Final Wiring Step
-
-All core library modules are now written (`schemas.py`, `io.py`, `translate.py`, `retriever.py`, `cross_encoder.py`, and `evaluate.py`)[cite: 1, 2, 3]. Next is wiring them together with `orchestrate.py` and the CLI scripts (`run_ranking.py` and `run_evaluation.py`) so you can run the combined pipeline from the command line or notebook.
-
-Would you like to write `orchestrate.py` and the CLI scripts next?
