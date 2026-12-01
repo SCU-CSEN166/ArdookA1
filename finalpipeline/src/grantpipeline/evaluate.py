@@ -139,5 +139,3 @@ def evaluate_grants_df(
         ground_truth_col=gt_col,
     )
     return scored, metrics_df
-
----
