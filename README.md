@@ -9,7 +9,7 @@
 
 **Link:** https://github.com/SCU-CSEN166/ArdookA1
 
-**Last updated:** 11/19/2026
+**Last updated:** 12/2/2026
 
 > **How to use this README:** Maintain this single file throughout the project. Complete the Week 5 project plan first, then update the appropriate weekly section before each milestone. Be specific and honest: describe what you attempted, what worked, what did not work, and what evidence supports your conclusions. For every week, document each member's actual contribution. If a task was not completed, explain the blocker and next step. Do not include private or sensitive data in this public README.
 
@@ -19,7 +19,7 @@
 [Explain where authorized data can be accessed. Do not commit personal information, private WhatsApp exports, API keys, credentials, or restricted grant/application records. Use synthetic or anonymized examples in the README.]
 
 ### Known limitations
-- Since we have not trained/tested on a large amount of data from languages other than English, it isn't clear if the system would perform consistently well on that type of data.
+The model needs to be tested with more real grant data in the future rather than simply eynethic data/teacher-provided data. The model is also very conservative about whether it predicts a grant to be suitable or not for Ardook, since it focuses on reducing false positives. 
 
 ## Week 5 — Scope: Project Plan
 
