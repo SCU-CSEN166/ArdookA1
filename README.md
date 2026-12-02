@@ -309,9 +309,10 @@ CUDA_VISIBLE_DEVICES=0 python scripts/run_ranking.py Avner_Chen_test_grants.xlsx
 Expected Outputs:
 
 tracker_ranked_combined.xlsx or ranked_grants_combined.xlsx (or --output-path): Ranked spreadsheet containing:
-Normalized grant columns (program, requirements, grant_type, amount, deadline, status, fit_rationale, disqualifier, link, grant_text)
+- Normalized grant columns (program, requirements, grant_type, amount, deadline, status, fit_rationale, disqualifier, link, grant_text)
 name_english and requirements_english (when --translate is enabled)
-First-stage retrieval columns (application_status, matched_keywords, retriever similarity scores)
+
+- First-stage retrieval columns (application_status, matched_keywords, retriever similarity scores)
 Second-stage Cross-Encoder columns (rerank_rank, cross_encoder_score, predicted_fit_id, predicted_fit, utility)
 .cache/translations.json (when --translate is enabled): Persistent JSON cache of NLLB-200 translations reused automatically on subsequent runs.
 
@@ -336,12 +337,8 @@ CUDA_VISIBLE_DEVICES=0 python scripts/run_evaluation.py \
   --profile "We are an early-stage, women-led technology startup and social impact venture focused on digital accessibility, caregiver support, and inclusive software tools."
 ```
 Expected Outputs:
-
-hidden_test_predictions.xlsx (or --predictions-out): Row-level predictions including rerank_rank, cross_encoder_score, predicted_fit_id, predicted_fit (Poor, Moderate, Strong, Excellent), utility (Useful vs. Not Useful), and ground-truth labels (if present).
-hidden_test_metrics.csv (or --metrics-out): Summary table containing:
-Multi-class / Ordinal Metrics: Accuracy, Balanced Accuracy, Macro F1, Quadratic Weighted Kappa, Macro ROC-AUC
-Binary Viability Metrics: Precision, Recall, and F1 for Strong/Excellent vs. Poor/Moderate
-Error Analysis: Poor-fit false-positive rate (or predicted class distribution counts when ground-truth labels are omitted)
+- hidden_test_predictions.xlsx (or --predictions-out): Row-level predictions including rerank_rank, cross_encoder_score, predicted_fit_id, predicted_fit (Poor, Moderate, Strong, Excellent), utility (Useful vs. Not Useful), and ground-truth labels (if present).
+- hidden_test_metrics.csv (or --metrics-out): Summary table containing: Multi-class / Ordinal Metrics: Accuracy, Balanced Accuracy, Macro F1, Quadratic Weighted Kappa, Macro ROC-AUC; Binary Viability Metrics: Precision, Recall, and F1 for Strong/Excellent vs. Poor/Moderate; Error Analysis: Poor-fit false-positive rate (or predicted class distribution counts when ground-truth labels are omitted)
 
 ### Troubleshooting
 
