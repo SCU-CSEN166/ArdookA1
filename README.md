@@ -250,43 +250,70 @@ F1-Score: Balance between recall and precision
 
 ## Setup and Reproducibility (keep updated)
 
-### Requirements
+# Requirements/Setup
 Python 3.9+
 
-### Clone Repository/Requirements Installation 
+## Clone Repository
 ```bash
-git clone <your-github-url>/ArdookA1.git
+gh repo clone SCU-CSEN166/ArdookA1
 cd ArdookA1
+```
 
-# Optional but recommended: create and activate a virtual environment
-python -m venv venv
-source venv/bin/activate        # On Windows, use: venv\Scripts\activate
-
-# Install dependencies
+## Install dependencies
+```bash
 pip install -U torch transformers sentencepiece sentence-transformers FlagEmbedding pandas numpy scikit-learn openpyxl langdetect
-
-
 ```
-
-Option A: Run using Bash Script in terminal
-
+# Step-by-Step Usage
+## #1. Fine-tune Cross-encoder 
 
 ```bash
-chmod +x run_pipeline.sh
-./run_pipeline.sh
+CUDA_VISIBLE_DEVICES=0 python scripts/train_cross_encoder.py \
+  --data-file cross_encoder_training_ready.xlsx \
+  --fallback-file synthetic_grant_recommendations_balanced_120.xlsx \
+  --base-model cross-encoder/ms-marco-MiniLM-L-6-v2 \
+  --output-dir ./grant_cross_encoder_finetuned \
+  --batch-size 8 \
+  --epochs 3 \
+  --warmup-steps 10 \
+  --test-size 0.2 \
+  --seed 42
 ```
+Expected output: 
+./grant_cross_encoder_finetuned/: Saved model checkpoint directory containing config.json, model weights (model.safetensors or pytorch_model.bin), and tokenizer files (tokenizer.json, vocab.txt, tokenizer_config.json, special_tokens_map.json).
 
+## #2. Run Combined Translation, Retrieval & Reranking
+Run translate.py against any grant spreadsheet in finalpipeline/. There is an option to run purely for English grants and one for foreign language grants. 
 
-Option B: Manual Run in terminal
-### Run the system
+Option A: English Grant Tracker (MiniLM + Eligibility Filter + Cross-Encoder)
 ```bash
-python fine_tune_cross_encoder.py
+CUDA_VISIBLE_DEVICES=0 python scripts/run_ranking.py "Copy of Ardook_Data_All_Grant_Recommendations_UPDATED_v3.xlsx" \
+  --sheet-name "Grant Tracker" \
+  --retriever-mode minilm \
+  --only-applicable \
+  --top-k-rerank 25 \
+  --cross-encoder-path ./grant_cross_encoder_finetuned \
+  --output-path tracker_ranked_combined.xlsx \
+  --profile "We are an early-stage, women-led technology startup and social impact venture focused on digital accessibility, caregiver support, and inclusive software tools."
 ```
 
-### Run evaluation
+Option B: Multilingual or Custom Grant Sheet (NLLB-200 Translation + BGE-M3 + Cross-Encoder)
 ```bash
-python evaluate_grant_pipeline.py
+CUDA_VISIBLE_DEVICES=0 python scripts/run_ranking.py Avner_Chen_test_grants.xlsx \
+  --translate \
+  --cache-path .cache/translations.json \
+  --retriever-mode bge_m3 \
+  --cross-encoder-path ./grant_cross_encoder_finetuned \
+  --output-path ranked_grants_combined.xlsx \
+  --profile "We are a women-led NGO in Armenia focused on gender equality, women's rights, women's empowerment, and supporting women and girls through social, educational, and community-based initiatives."
 ```
+Expected Outputs:
+
+tracker_ranked_combined.xlsx or ranked_grants_combined.xlsx (or --output-path): Ranked spreadsheet containing:
+Normalized grant columns (program, requirements, grant_type, amount, deadline, status, fit_rationale, disqualifier, link, grant_text)
+name_english and requirements_english (when --translate is enabled)
+First-stage retrieval columns (application_status, matched_keywords, retriever similarity scores)
+Second-stage Cross-Encoder columns (rerank_rank, cross_encoder_score, predicted_fit_id, predicted_fit, utility)
+.cache/translations.json (when --translate is enabled): Persistent JSON cache of NLLB-200 translations reused automatically on subsequent runs.
 
 ### Repository structure
 ```text
@@ -298,6 +325,23 @@ project/
 ├── evaluation/
 └── examples/
 ```
+## #3. Evaluate Model Performance
+Run scripts/run_evaluation.py against a test dataset to generate row-level predictions and summary metrics. 
+```bash
+CUDA_VISIBLE_DEVICES=0 python scripts/run_evaluation.py \
+  --test-file Ardook_hidden_test_grants.xlsx \
+  --model-path ./grant_cross_encoder_finetuned \
+  --predictions-out hidden_test_predictions.xlsx \
+  --metrics-out hidden_test_metrics.csv \
+  --profile "We are an early-stage, women-led technology startup and social impact venture focused on digital accessibility, caregiver support, and inclusive software tools."
+```
+Expected Outputs:
+
+hidden_test_predictions.xlsx (or --predictions-out): Row-level predictions including rerank_rank, cross_encoder_score, predicted_fit_id, predicted_fit (Poor, Moderate, Strong, Excellent), utility (Useful vs. Not Useful), and ground-truth labels (if present).
+hidden_test_metrics.csv (or --metrics-out): Summary table containing:
+Multi-class / Ordinal Metrics: Accuracy, Balanced Accuracy, Macro F1, Quadratic Weighted Kappa, Macro ROC-AUC
+Binary Viability Metrics: Precision, Recall, and F1 for Strong/Excellent vs. Poor/Moderate
+Error Analysis: Poor-fit false-positive rate (or predicted class distribution counts when ground-truth labels are omitted)
 
 ### Troubleshooting
 
