@@ -1,231 +1,163 @@
-from dataclasses import dataclass, field
-import os
-from typing import Dict, List, Optional
+"""Spreadsheet ingestion, schema normalization, and output serialization."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Dict, List
+
 import pandas as pd
 
-
+# Canonical column aliases mapped from heterogeneous tracker spreadsheets
 COLUMN_ALIASES: Dict[str, List[str]] = {
-    "program": ["program", "name", "grant name", "title"],
-    "requirements": ["requirements", "core requirements", "description"],
-    "grant_type": ["type", "grant type"],
-    "amount": ["amount", "amount / benefit"],
-    "deadline": ["deadline"],
-    "status": ["current status (as last reported)", "status", "application_status"],
-    "fit_rationale": ["why it fits ardook data", "why it fits"],
-    "disqualifier": ["key concern / disqualifier", "disqualifier", "concerns"],
-    "link": ["link", "official source", "url"],
-    "name_english": ["name_english"],
-    "requirements_english": ["requirements_english"],
+    "program": ["program", "grant name", "name", "title", "opportunity", "grant"],
+    "grant_type": ["type", "grant type", "grant_type", "category", "funding type"],
+    "amount": ["amount / benefit", "amount", "benefit", "funding", "award", "prize"],
+    "deadline": ["deadline", "due date", "closing date", "application deadline"],
+    "status": [
+        "current status (as last reported)",
+        "current status",
+        "status",
+        "application_status",
+        "state",
+    ],
+    "requirements": [
+        "core requirements",
+        "requirements",
+        "eligibility",
+        "criteria",
+        "description",
+    ],
+    "fit_rationale": [
+        "why it fits ardook data",
+        "why it fits",
+        "fit_rationale",
+        "rationale",
+        "notes",
+    ],
+    "disqualifier": [
+        "key concern / disqualifier",
+        "disqualifier",
+        "concerns",
+        "risks",
+        "exclusions",
+    ],
+    "link": ["official source", "link", "url", "website", "source"],
 }
 
-
-@dataclass
-class GrantRecord:
-    program: str = "Unknown Program"
-    requirements: str = ""
-    grant_type: str = ""
-    amount: str = ""
-    deadline: str = ""
-    status: str = ""
-    fit_rationale: str = ""
-    disqualifier: str = ""
-    link: str = ""
-    name_english: str = ""
-    requirements_english: str = ""
-    extra: Dict[str, object] = field(default_factory=dict)
-
-    @property
-    def effective_program(self) -> str:
-        return self.name_english.strip() or self.program.strip()
-
-    @property
-    def effective_requirements(self) -> str:
-        return self.requirements_english.strip() or self.requirements.strip()
-
-    def to_grant_text(self, include_metadata: bool = True) -> str:
-        parts: List[str] = []
-        if self.effective_program and self.effective_program.lower() != "nan":
-            parts.append(f"Program: {self.effective_program}")
-        if self.effective_requirements and self.effective_requirements.lower() != "nan":
-            parts.append(f"Requirements: {self.effective_requirements}")
-
-        if include_metadata:
-            for label, val in [
-                ("Type", self.grant_type),
-                ("Amount", self.amount),
-                ("Deadline", self.deadline),
-                ("Fit Notes", self.fit_rationale),
-                ("Disqualifier", self.disqualifier),
-            ]:
-                if val and val.strip().lower() not in {"", "nan", "none"}:
-                    parts.append(f"{label}: {val.strip()}")
-
-        return " | ".join(parts)
+CANONICAL_ORDER = [
+    "program",
+    "requirements",
+    "grant_type",
+    "amount",
+    "deadline",
+    "status",
+    "fit_rationale",
+    "disqualifier",
+    "link",
+    "name_english",
+    "requirements_english",
+    "grant_text",
+]
 
 
-@dataclass
-class TrainingPair:
-    sentence_1: str
-    sentence_2: str
-    label: float
-    metadata: Optional[Dict[str, object]] = None
+def build_grant_text(row: pd.Series | dict) -> str:
+    """Build structured text putting eligibility and grant type before long descriptions."""
+    program = str(row.get("program_english") or row.get("program") or "").strip()
+    grant_type = str(row.get("grant_type") or "").strip()
+    requirements = str(
+        row.get("requirements_english") or row.get("requirements") or ""
+    ).strip()
+    status = str(row.get("status") or "").strip()
+    amount = str(row.get("amount") or "").strip()
+    deadline = str(row.get("deadline") or "").strip()
+
+    fields = [
+        ("Program", program),
+        ("Type", grant_type),
+        ("Eligibility & Requirements", requirements),
+        ("Status", status),
+        ("Amount", amount),
+        ("Deadline", deadline),
+    ]
+    return " | ".join(f"{label}: {val}" for label, val in fields if val)
 
 
-def _clean_cell(val: object) -> str:
-    if val is None or pd.isna(val):
-        return ""
-    text = str(val).strip()
-    return "" if text.lower() == "nan" else text
-
-
-def _build_lookup_map(df: pd.DataFrame) -> Dict[str, str]:
-    return {str(col).strip().lower(): str(col) for col in df.columns}
-
-
-def _extract_value(row: pd.Series, lookup: Dict[str, str], canonical_key: str) -> str:
-    for alias in COLUMN_ALIASES.get(canonical_key, []):
-        actual_col = lookup.get(alias.lower())
-        if actual_col is not None:
-            cleaned = _clean_cell(row.get(actual_col))
-            if cleaned:
-                return cleaned
-    return ""
+def _match_canonical_column(col_name: str) -> str | None:
+    normalized = str(col_name).strip().lower()
+    for canonical, aliases in COLUMN_ALIASES.items():
+        if normalized in aliases:
+            return canonical
+    return None
 
 
 def load_grants_df(
-    file_path: str,
-    sheet_name: Optional[str] = None,
-    drop_empty_core: bool = True,
+    filepath: str | Path,
+    sheet_name: str | int | None = 0,
 ) -> pd.DataFrame:
-    """
-    Load grant opportunities from .xlsx or .xlsm and add normalized columns:
-    `program`, `requirements`, `grant_type`, `amount`, `deadline`, `status`,
-    `fit_rationale`, `disqualifier`, `link`, `name_english`, `requirements_english`,
-    and `grant_text`.
-    """
-    if not os.path.exists(file_path):
-        raise FileNotFoundError(f"Grant file not found: {file_path}")
+    """Load an Excel or CSV grant tracker, normalize schema, and preserve extra columns."""
+    path = Path(filepath)
+    if not path.exists():
+        raise FileNotFoundError(f"Grant file not found: {path}")
 
-    target_sheet = sheet_name if sheet_name is not None else 0
-    df = pd.read_excel(file_path, sheet_name=target_sheet)
-    if df.empty:
-        return pd.DataFrame(
-            columns=[
-                "program",
-                "requirements",
-                "grant_type",
-                "amount",
-                "deadline",
-                "status",
-                "fit_rationale",
-                "disqualifier",
-                "link",
-                "name_english",
-                "requirements_english",
-                "grant_text",
-            ]
-        )
-
-    lookup = _build_lookup_map(df)
-
-    records: List[GrantRecord] = []
-    known_actual_cols = set()
-    for aliases in COLUMN_ALIASES.values():
-        for alias in aliases:
-            if alias.lower() in lookup:
-                known_actual_cols.add(lookup[alias.lower()])
-
-    for _, row in df.iterrows():
-        extra = {
-            col: row[col]
-            for col in df.columns
-            if col not in known_actual_cols
-        }
-        records.append(
-            GrantRecord(
-                program=_extract_value(row, lookup, "program") or "Unknown Program",
-                requirements=_extract_value(row, lookup, "requirements"),
-                grant_type=_extract_value(row, lookup, "grant_type"),
-                amount=_extract_value(row, lookup, "amount"),
-                deadline=_extract_value(row, lookup, "deadline"),
-                status=_extract_value(row, lookup, "status"),
-                fit_rationale=_extract_value(row, lookup, "fit_rationale"),
-                disqualifier=_extract_value(row, lookup, "disqualifier"),
-                link=_extract_value(row, lookup, "link"),
-                name_english=_extract_value(row, lookup, "name_english"),
-                requirements_english=_extract_value(row, lookup, "requirements_english"),
-                extra=extra,
-            )
-        )
-
-    if drop_empty_core:
-        records = [
-            r for r in records
-            if not (r.program == "Unknown Program" and not r.requirements)
-        ]
-
-    normalized_rows = []
-    for r in records:
-        base = {
-            "program": r.program,
-            "requirements": r.requirements,
-            "grant_type": r.grant_type,
-            "amount": r.amount,
-            "deadline": r.deadline,
-            "status": r.status,
-            "fit_rationale": r.fit_rationale,
-            "disqualifier": r.disqualifier,
-            "link": r.link,
-            "name_english": r.name_english,
-            "requirements_english": r.requirements_english,
-            "grant_text": r.to_grant_text(include_metadata=True),
-        }
-        base.update(r.extra)
-        normalized_rows.append(base)
-
-    return pd.DataFrame(normalized_rows).reset_index(drop=True)
-
-
-def load_training_pairs(file_path: str, sheet_name: Optional[str] = None) -> List[TrainingPair]:
-    """Load (Sentence_1, Sentence_2, Label) training pairs with positional fallback."""
-    if not os.path.exists(file_path):
-        raise FileNotFoundError(f"Training file not found: {file_path}")
-
-    df = pd.read_excel(file_path, sheet_name=sheet_name if sheet_name is not None else 0)
-    if df.empty:
-        return []
-
-    lookup = _build_lookup_map(df)
-    s1_col = lookup.get("sentence_1") or df.columns[0]
-    s2_col = lookup.get("sentence_2") or df.columns[1]
-    label_col = lookup.get("label") or df.columns[2]
-
-    pairs: List[TrainingPair] = []
-    for _, row in df.iterrows():
-        s1 = _clean_cell(row[s1_col])
-        s2 = _clean_cell(row[s2_col])
-        if not s1 or not s2 or pd.isna(row[label_col]):
-            continue
-        pairs.append(
-            TrainingPair(
-                sentence_1=s1,
-                sentence_2=s2,
-                label=float(row[label_col]),
-            )
-        )
-    return pairs
-
-
-def export_dataframe(df: pd.DataFrame, output_path: str, sheet_name: str = "Results") -> str:
-    """Export a DataFrame to .xlsx or .csv based on file extension."""
-    parent = os.path.dirname(os.path.abspath(output_path))
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-
-    ext = os.path.splitext(output_path)[1].lower()
-    if ext == ".csv":
-        df.to_csv(output_path, index=False)
+    if path.suffix.lower() == ".csv":
+        raw_df = pd.read_csv(path)
     else:
-        with pd.ExcelWriter(output_path, engine="openpyxl") as writer:
+        xls = pd.ExcelFile(path)
+        target_sheet = sheet_name
+        if isinstance(sheet_name, str) and sheet_name not in xls.sheet_names:
+            target_sheet = xls.sheet_names[0]
+        raw_df = pd.read_excel(xls, sheet_name=target_sheet)
+
+    raw_df = raw_df.dropna(how="all").reset_index(drop=True)
+
+    rename_map: Dict[str, str] = {}
+    used_targets: set[str] = set()
+    for col in raw_df.columns:
+        target = _match_canonical_column(col)
+        if target and target not in used_targets:
+            rename_map[col] = target
+            used_targets.add(target)
+
+    df = raw_df.rename(columns=rename_map).copy()
+
+    for canonical in CANONICAL_ORDER:
+        if canonical not in df.columns:
+            df[canonical] = ""
+
+    # Clean text fields while keeping extra unmapped columns (e.g., Grant ID, Fit, Applied?) intact
+    text_cols = [
+        "program",
+        "requirements",
+        "grant_type",
+        "amount",
+        "deadline",
+        "status",
+        "fit_rationale",
+        "disqualifier",
+        "link",
+        "name_english",
+        "requirements_english",
+    ]
+    for col in text_cols:
+        df[col] = df[col].fillna("").astype(str).str.strip()
+
+    df["grant_text"] = df.apply(build_grant_text, axis=1)
+
+    extra_cols = [c for c in df.columns if c not in CANONICAL_ORDER]
+    return df[CANONICAL_ORDER + extra_cols]
+
+
+def save_dataframe(
+    df: pd.DataFrame,
+    output_path: str | Path,
+    sheet_name: str = "Ranked Grants",
+) -> Path:
+    """Save a DataFrame to .xlsx or .csv based on file extension."""
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.suffix.lower() == ".csv":
+        df.to_csv(out, index=False)
+    else:
+        with pd.ExcelWriter(out, engine="openpyxl") as writer:
             df.to_excel(writer, sheet_name=sheet_name, index=False)
-    return output_path
+    return out
