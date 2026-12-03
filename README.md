@@ -224,14 +224,14 @@ F1-Score: Balance between recall and precision
 ### Final improvements and outcomes
 | Feedback / issue | Change made | Worked? (Yes / Partly / No) | Evidence | Remaining limitation |
 |---|---|---|---|---|
-| [Issue] | [Change] | [Status] | [Link or metric] | [Limitation] |
+| Model was not properly addressing grant disqualifiers (such as a funding/regional disqualifier) | Added a new function to address these factors | succcessful | commit 738943b71008c8defbbba361660159e8195c4f57 | has not been tested on foreign lanuage grants |
 
 ### Individual contributions during that week
 | Member | Final implementation / evaluation / documentation contribution | Result (worked / partly / failed) | Evidence | Reflection / remaining work |
 |---|---|---|---|---|
 | Flora Li | Final Implementation will be done by the end of this week, documentation contribution is I filled out the Peer Testing |Worked| (will input the file that I got for results here after I downloaded it | Combining models with Emily |
 | Avner Chen | Set up and executed Team A4's suite in Google Colab | worked | https://colab.research.google.com/drive/1JZXAIvCXhXxo3Eo6Iq6XOcMLgrncUEsR#scrollTo=lhwGMLYyJppo | [Reflection] |
-|Emily Ramos | Assisted A4 with testing of our model, combined code from me and Flora's baselines in order to create a staged retrieval-and-reranking/enrichment pipeline| Worked | Model outputs are in files grant_predictions_detailed.xlsx, evaluation_metrics_summary.csv | Updating README file to be clearer to a broader audience |
+|Emily Ramos | Assisted A4 with testing of our model, combined code from me and Flora's baselines in order to create a staged retrieval-and-reranking/enrichment pipeline| Worked | Final model outputs and evaluation metrics are in grant_recommendations_metrics_gated(FINAL).csv, grant_recommendations_predictions_gated(FINAL).xlsx | Updating README file to be clearer to a broader audience | 
 
 
 ### Final submission checklist
