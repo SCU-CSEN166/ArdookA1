@@ -56,7 +56,6 @@ The model needs to be tested with more real grant data in the future rather than
 ### 4. Proposed evaluation
 | Metric | What it measures | How it will be calculated | Target / success criterion |
 |---|---|---|---|
-| [Metric - e.g Accuracy, F1, AoC] | [Quality dimension] | [Method/ Formula] | [Target] | 
 | Accuracy | accuracy | number of correct predictions/number of total predictions | aim for 1.0 |
 | Precision | precision | number of recommended grants are revelant | Aim to be above 0.7| 
 | Recall | recall | number of relevant grants the model sucessfully identified | Aim to be above 0.7| 
