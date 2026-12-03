@@ -1,4 +1,18 @@
 ============================================================
+ORIGINAL TRAINING SET RESULTS
+============================================================
+Threshold used: 0.558
+Labeled Rows: 37
+
+------------------------------------------------------------
+ORIGINAL TRAINING SET METRICS
+------------------------------------------------------------
+Balanced accuracy: 0.6429
+Precision: 0.9375
+Recall: 0.3571
+F1-score: 0.5172
+
+============================================================
 HIDDEN TEST SET RESULTS
 ============================================================
 
@@ -16,6 +30,8 @@ Precision:         0.7500
 Recall:            0.7500
 F1-score:          0.7500
 ROC-AUC:           0.8750
+
+Testing data has better overall metrics than the training data, which means the model is better at generalizing unseen data. It catches overfitting, and gives an unbiased check. 
 
 ------------------------------------------------------------
 CONFUSION MATRIX (rows = actual, columns = predicted)
