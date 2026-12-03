@@ -7,6 +7,7 @@ from typing import Any, Iterable, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
+import re
 import torch
 from datasets import Dataset
 from sentence_transformers import (
@@ -201,7 +202,53 @@ def train_cross_encoder_model(
     trainer.train()
     model.save(str(out_path))
     return str(out_path)
+    
+def apply_eligibility_gate(
+    df: pd.DataFrame,
+    allow_nonprofit_only: bool = False,
+    allow_closed: bool = False,
+) -> pd.DataFrame:
+    """Flag and downgrade grants with hard status, round, or nonprofit-only disqualifiers."""
+    out = df.copy()
+    status_col = (
+        out.get("status", pd.Series("", index=out.index))
+        .fillna("")
+        .astype(str)
+        .str.lower()
+    )
+    disq_col = (
+        out.get("disqualifier", pd.Series("", index=out.index))
+        .fillna("")
+        .astype(str)
+        .str.lower()
+    )
+    req_col = (
+        out.get("requirements", pd.Series("", index=out.index))
+        .fillna("")
+        .astype(str)
+        .str.lower()
+    )
+    combined = status_col + " " + disq_col + " " + req_col
 
+    blocked = pd.Series(False, index=out.index)
+    if not allow_closed:
+        blocked |= status_col.str.contains(
+            r"\b(?:closed|expired|inactive|excluded|watchlist only|no active .* round|no current open call)\b",
+            regex=True,
+        )
+    if not allow_nonprofit_only:
+        blocked |= combined.str.contains(
+            r"\b(?:501\(c\)\(3\)|nonprofit[- ]only|for-profit structure is disqualifying|cannot directly apply if for-profit|only for .* nonprofit)\b",
+            regex=True,
+        )
+
+    out["eligibility_blocked"] = blocked
+    out.loc[blocked, "predicted_fit_id"] = 0
+    out.loc[blocked, "predicted_fit"] = "Poor"
+    out.loc[blocked, "utility"] = "Not Useful"
+    if "y_pred_useful" in out.columns:
+        out.loc[blocked, "y_pred_useful"] = 0
+    return out
 
 class GrantCrossEncoder:
     """Wrapper around sentence-transformers CrossEncoder for grant reranking."""
