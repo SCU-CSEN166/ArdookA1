@@ -1,0 +1,17 @@
+Category,Metric,Value
+Summary Counts,Total Grants Evaluated,37.0
+Summary Counts,Likely Useful (Strong/Excellent),11.0
+Summary Counts,Likely Not Useful (Poor/Moderate),26.0
+Summary Counts,Blocked by Eligibility Gate,12.0
+Calibration,Tuned Useful Threshold,0.008032
+Classification Metrics,Accuracy,0.8649
+Classification Metrics,Precision,0.8667
+Classification Metrics,Recall,0.8125
+Classification Metrics,F1 Score,0.8387
+Classification Metrics,Balanced Accuracy,0.8586
+Classification Metrics,Cohen Kappa,0.7226
+Classification Metrics,ROC AUC,0.7083
+Classification Metrics,True Positives (TP),13.0
+Classification Metrics,False Positives (FP),2.0
+Classification Metrics,True Negatives (TN),19.0
+Classification Metrics,False Negatives (FN),3.0
