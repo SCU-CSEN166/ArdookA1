@@ -25,8 +25,9 @@ FIT_LABELS = {
     3: "Excellent",
 }
 
-# Calibrated thresholds: [Poor/Moderate, Moderate/Strong (Useful cutoff), Strong/Excellent]
-DEFAULT_BINS: Tuple[float, float, float] = (0.05, 0.18, 0.70)
+# Calibrated for compressed fine-tuned sigmoid scores (~0.003-0.028):
+# [Poor/Moderate, Moderate/Strong (Useful cutoff), Strong/Excellent]
+DEFAULT_BINS: Tuple[float, float, float] = (0.005, 0.012, 0.022)
 
 
 def score_to_fit_id(
@@ -65,7 +66,11 @@ def find_optimal_useful_threshold(
     y_arr = np.asarray(list(y_true), dtype=int)
     s_arr = np.asarray(list(scores), dtype=float)
     if grid is None:
-        np.linspace(0.005, 0.50, 100)
+        s_min = float(s_arr.min()) if len(s_arr) > 0 else 0.003
+        s_max = float(s_arr.max()) if len(s_arr) > 0 else 0.05
+        low = max(0.001, s_min)
+        high = max(low + 0.01, min(0.50, s_max * 1.1))
+        grid = np.linspace(low, high, 100)
 
     best_thresh = DEFAULT_BINS[1]
     best_f1 = -1.0
@@ -75,7 +80,7 @@ def find_optimal_useful_threshold(
         if score > best_f1:
             best_f1 = float(score)
             best_thresh = float(t)
-    return round(best_thresh, 4)
+    return round(float(best_thresh), 6)
 
 
 def make_bins_with_useful_threshold(
@@ -84,34 +89,39 @@ def make_bins_with_useful_threshold(
 ) -> Tuple[float, float, float]:
     """Construct valid 3-element bins centered on a custom Useful (Strong) cutoff."""
     t_strong = float(useful_threshold)
-    t_mod = min(float(base_bins[0]), round(t_strong * 0.4, 4))
-    t_exc = max(float(base_bins[2]), round(min(0.95, t_strong + 0.35), 4))
+    t_mod = min(float(base_bins[0]), round(t_strong * 0.45, 6))
+    t_exc = max(float(base_bins[2]), round(min(0.99, t_strong * 1.8), 6))
+    if t_mod >= t_strong:
+        t_mod = round(t_strong * 0.5, 6)
+    if t_exc <= t_strong:
+        t_exc = round(min(0.99, t_strong + 0.01), 6)
     return (t_mod, t_strong, t_exc)
 
 
 def format_grant_for_cross_encoder(row: pd.Series | dict) -> str:
-    """Format a grant row with eligibility and grant type first to prevent 512-token truncation."""
+    """Format a grant row with eligibility, status, and disqualifiers first."""
     program = str(row.get("program_english") or row.get("program") or "").strip()
     grant_type = str(row.get("grant_type") or "").strip()
     requirements = str(
         row.get("requirements_english") or row.get("requirements") or ""
     ).strip()
+    disqualifier = str(row.get("disqualifier") or "").strip()
     status = str(row.get("status") or "").strip()
     amount = str(row.get("amount") or "").strip()
     deadline = str(row.get("deadline") or "").strip()
+    fit_rationale = str(row.get("fit_rationale") or "").strip()
 
-    parts = [f"Program: {program}"]
-    if grant_type:
-        parts.append(f"Type: {grant_type}")
-    if requirements:
-        parts.append(f"Eligibility & Requirements: {requirements}")
-    if status:
-        parts.append(f"Status: {status}")
-    if amount:
-        parts.append(f"Benefit: {amount}")
-    if deadline:
-        parts.append(f"Deadline: {deadline}")
-    return " | ".join(parts)
+    fields = [
+        ("Program", program),
+        ("Type", grant_type),
+        ("Eligibility & Requirements", requirements),
+        ("Disqualifier / Concern", disqualifier),
+        ("Status", status),
+        ("Amount", amount),
+        ("Deadline", deadline),
+        ("Fit Notes", fit_rationale),
+    ]
+    return " | ".join(f"{label}: {val}" for label, val in fields if val)
 
 
 def _pairs_to_dataset(pairs: Sequence[Tuple[str, str, float]]) -> Dataset:
