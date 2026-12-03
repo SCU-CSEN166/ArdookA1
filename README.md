@@ -330,11 +330,13 @@ project/
 Run scripts/run_evaluation.py against a test dataset to generate row-level predictions and summary metrics. 
 ```bash
 PYTHONPATH=src python3 scripts/run_evaluation.py \
-  --test-file Ardook_hidden_test_grants.xlsx \
-  --labels-file ardook_hidden_test_labels.xlsx \
+  --test-file "Copy of Ardook_Data_All_Grant_Recommendations_UPDATED_v3.xlsx" \
+  --sheet-name "Grant Tracker" \
+  --model-path ./grant_cross_encoder_finetuned \
   --profile combined \
-  --useful-threshold 0.18 \
-  --model-path ./grant_cross_encoder_finetuned
+  --tune-threshold \
+  --predictions-out tracker_eval_predictions.xlsx \
+  --metrics-out tracker_eval_metrics.csv
 ```
 Expected Outputs:
 - hidden_test_predictions.xlsx (or --predictions-out): Row-level predictions including rerank_rank, cross_encoder_score, predicted_fit_id, predicted_fit (Poor, Moderate, Strong, Excellent), utility (Useful vs. Not Useful), and ground-truth labels (if present).
