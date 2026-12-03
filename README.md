@@ -198,7 +198,7 @@ F1-Score: Balance between recall and precision
 | [Name] | [Specific work] | [Status] | [Link] | [Next step] |
 | Flora Li | Redid some of the threshold and coding parts of the model that I have done, and wrote some of the GitHub. | Partly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/FloraLiBaselinePlusEvalMetrics%20(3).ipynb  https://github.com/SCU-CSEN166/ArdookA1/blob/main/Hidden_Test_Results_FloraWeek9.txt | Work also on the foreign languages part and continue enhancing the model or switching to another stronger model by Week 10. |
 | Emily Ramos | Running/updating my cross_encoder pipeline | partial functioning by this week | [Link] | Run combined pipeline on hidden testset to improve model performance. |
-| Avner Chen | Reviewed hidden-test evaluation findings and helped update Week 8 README failure/improvement notes | Partly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/README.md | Expand edge-case and multilingual testing |
+| Avner Chen | Reviewed hidden-test evaluation findings and helped update Week 8 README failure/improvement notes | Partly | [Link] | Expand edge-case and multilingual testing |
 ---
 ---
 
