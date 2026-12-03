@@ -282,16 +282,17 @@ class GrantCrossEncoder:
             scores = 1.0 / (1.0 + np.exp(-scores))
         return np.clip(scores, 0.0, 1.0)
 
-    def rerank(
+def rerank(
         self,
         df: pd.DataFrame,
         profile_text: str,
         bins: Sequence[float] = DEFAULT_BINS,
         useful_threshold: float | None = None,
         gate_closed: bool = False,
+        strict_eligibility: bool = True,
         batch_size: int = 16,
     ) -> pd.DataFrame:
-        """Score, assign ordinal fit tiers, and sort a grant DataFrame by relevance."""
+        """Score, assign ordinal fit tiers, apply eligibility gates, and sort by relevance."""
         out = df.copy()
         active_bins = (
             make_bins_with_useful_threshold(useful_threshold, bins)
@@ -304,25 +305,20 @@ class GrantCrossEncoder:
         out["cross_encoder_score"] = scores
 
         fit_ids = [score_to_fit_id(s, active_bins) for s in scores]
-
-        if gate_closed and "status" in out.columns:
-            closed_mask = (
-                out["status"]
-                .fillna("")
-                .astype(str)
-                .str.strip()
-                .str.lower()
-                .isin({"closed", "expired", "inactive"})
-            )
-            fit_ids = [0 if is_closed else fid for fid, is_closed in zip(fit_ids, closed_mask)]
-
         out["predicted_fit_id"] = fit_ids
         out["predicted_fit"] = [fit_id_to_label(fid) for fid in fit_ids]
         out["utility"] = [fit_id_to_utility(fid) for fid in fit_ids]
 
+        if strict_eligibility:
+            out = apply_eligibility_gate(out, allow_closed=False, allow_nonprofit_only=False)
+        elif gate_closed:
+            out = apply_eligibility_gate(out, allow_closed=False, allow_nonprofit_only=True)
+        else:
+            out["eligibility_blocked"] = False
+
         out = out.sort_values(
-            by=["cross_encoder_score"],
-            ascending=False,
+            by=["eligibility_blocked", "cross_encoder_score"],
+            ascending=[True, False],
             kind="mergesort",
         ).reset_index(drop=True)
         out.insert(0, "rerank_rank", np.arange(1, len(out) + 1))
