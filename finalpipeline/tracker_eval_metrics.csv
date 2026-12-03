@@ -1,0 +1,18 @@
+Category,Metric,Value
+Summary Counts,Total Grants Evaluated,37.0
+Summary Counts,Likely Useful (Strong/Excellent),5.0
+Summary Counts,Likely Not Useful (Poor/Moderate),32.0
+Ordinal / Multi-Class,Accuracy,0.1622
+Ordinal / Multi-Class,Balanced Accuracy,0.2421
+Ordinal / Multi-Class,Macro Precision,0.4833
+Ordinal / Multi-Class,Macro Recall,0.1815
+Ordinal / Multi-Class,Macro-F1 Score,0.2577
+Ordinal / Multi-Class,Quadratic Weighted Kappa (QWK),0.2468
+Ordinal / Multi-Class,Macro ROC-AUC (OvR),
+Binary Classification,Binary Accuracy,0.6486
+Binary Classification,Binary Balanced Accuracy,0.6012
+Binary Classification,Binary Precision,0.8
+Binary Classification,Binary Recall,0.25
+Binary Classification,Binary F1-Score,0.381
+Binary Classification,Binary ROC-AUC,0.7708
+Business Constraint,False Positive Rate (Poor Fit),0.0
