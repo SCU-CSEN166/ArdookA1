@@ -329,12 +329,12 @@ project/
 ## #3. Evaluate Model Performance
 Run scripts/run_evaluation.py against a test dataset to generate row-level predictions and summary metrics. 
 ```bash
-CUDA_VISIBLE_DEVICES=0 python scripts/run_evaluation.py \
+PYTHONPATH=src python3 scripts/run_evaluation.py \
   --test-file Ardook_hidden_test_grants.xlsx \
-  --model-path ./grant_cross_encoder_finetuned \
-  --predictions-out hidden_test_predictions.xlsx \
-  --metrics-out hidden_test_metrics.csv \
-  --profile "We are an early-stage, women-led technology startup and social impact venture focused on digital accessibility, caregiver support, and inclusive software tools."
+  --labels-file ardook_hidden_test_labels.xlsx \
+  --profile combined \
+  --useful-threshold 0.18 \
+  --model-path ./grant_cross_encoder_finetuned
 ```
 Expected Outputs:
 - hidden_test_predictions.xlsx (or --predictions-out): Row-level predictions including rerank_rank, cross_encoder_score, predicted_fit_id, predicted_fit (Poor, Moderate, Strong, Excellent), utility (Useful vs. Not Useful), and ground-truth labels (if present).
