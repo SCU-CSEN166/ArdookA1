@@ -78,7 +78,7 @@ The model needs to be tested with more real grant data in the future rather than
 |---|---|---|---|
 |Emily | Data collection and model testing|Repository setup and preliminary plan| Find suitable data to supplement the current data|
 |Flora|Data and models|Creating Fake/Synthetic Data plan, and wrote the Evaluation examples, Human Verification, and failure cases to watch. I also found the models that we will use in training of our datasets. Introduced more metrics that we could use to evaluate our models. |Find real data that aren't aligned with Ardook just to test the model more to make sure it is accurate or precise|
-| Avner | Models and evalatuation metrics | Helped define evaluation metrics and model/evaluation criteria in the initial plan | Research additional candidate models and test pipeline behavior as data and baselines take shape |
+| Avner | Models and evalatuation metrics | Helped define evaluation metrics and model/evaluation criteria in our initial plan | Research additional candidate models and test pipeline behavior as data and baselines take shape |
 ---
 
 ## Week 6 — Build: Working Baseline
