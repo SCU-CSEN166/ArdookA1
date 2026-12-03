@@ -65,7 +65,7 @@ def find_optimal_useful_threshold(
     y_arr = np.asarray(list(y_true), dtype=int)
     s_arr = np.asarray(list(scores), dtype=float)
     if grid is None:
-        grid = np.linspace(0.05, 0.85, 81)
+        np.linspace(0.005, 0.50, 100)
 
     best_thresh = DEFAULT_BINS[1]
     best_f1 = -1.0
