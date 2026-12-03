@@ -89,7 +89,6 @@ def _binarize_labels(series: pd.Series) -> pd.Series:
     """Convert ground-truth labels (Good/Bad, Strong/Excellent/Poor, 0/1, etc.) to binary."""
     numeric = pd.to_numeric(series, errors="coerce")
     if numeric.notna().all():
-        # If 0..3 ordinal scale, treat >= 2 as positive (Useful / Strong+)
         max_val = numeric.max()
         if max_val > 1:
             return (numeric >= 2).astype(int)
@@ -97,6 +96,13 @@ def _binarize_labels(series: pd.Series) -> pd.Series:
 
     cleaned = series.fillna("").astype(str).str.strip().str.lower()
     return cleaned.isin(POSITIVE_STRINGS).astype(int)
+
+
+def _blocked_series(df: pd.DataFrame) -> pd.Series:
+    """Return a boolean mask of rows blocked by deterministic eligibility gating."""
+    if "eligibility_blocked" in df.columns:
+        return df["eligibility_blocked"].fillna(False).astype(bool)
+    return pd.Series(False, index=df.index, dtype=bool)
 
 
 def attach_ground_truth(
@@ -132,11 +138,17 @@ def attach_ground_truth(
             None,
         )
         label_col = next(
-            (c for c in labels_df.columns if str(c).strip().lower() in {"label", "ground_truth", "target", "y_true"}),
+            (
+                c
+                for c in labels_df.columns
+                if str(c).strip().lower() in {"label", "ground_truth", "target", "y_true"}
+            ),
             None,
         )
         if label_col is None:
-            raise ValueError(f"Could not find label column in {lpath}; columns: {list(labels_df.columns)}")
+            raise ValueError(
+                f"Could not find label column in {lpath}; columns: {list(labels_df.columns)}"
+            )
 
         if id_col_left and id_col_right:
             df["_merge_id"] = pd.to_numeric(df[id_col_left], errors="coerce")
@@ -154,7 +166,6 @@ def attach_ground_truth(
         df["y_true"] = y_true
         return df, y_true
 
-    # Otherwise search existing columns in preds_df
     lower_to_orig = {str(c).strip().lower(): c for c in df.columns}
     for cand in GROUND_TRUTH_CANDIDATES:
         if cand in lower_to_orig:
@@ -172,17 +183,30 @@ def compute_metrics_table(
     tune_threshold: bool = False,
 ) -> tuple[pd.DataFrame, float | None]:
     """Build summary metrics DataFrame (with or without ground-truth classification metrics)."""
+    blocked = _blocked_series(preds_df)
+    useful_count = int(((preds_df["utility"] == "Useful") & (~blocked)).sum())
+    not_useful_count = int(len(preds_df) - useful_count)
+
     rows: list[dict[str, object]] = [
-        {"Category": "Summary Counts", "Metric": "Total Grants Evaluated", "Value": int(len(preds_df))},
+        {
+            "Category": "Summary Counts",
+            "Metric": "Total Grants Evaluated",
+            "Value": int(len(preds_df)),
+        },
         {
             "Category": "Summary Counts",
             "Metric": "Likely Useful (Strong/Excellent)",
-            "Value": int((preds_df["utility"] == "Useful").sum()),
+            "Value": useful_count,
         },
         {
             "Category": "Summary Counts",
             "Metric": "Likely Not Useful (Poor/Moderate)",
-            "Value": int((preds_df["utility"] != "Useful").sum()),
+            "Value": not_useful_count,
+        },
+        {
+            "Category": "Summary Counts",
+            "Metric": "Blocked by Eligibility Gate",
+            "Value": int(blocked.sum()),
         },
     ]
 
@@ -191,11 +215,11 @@ def compute_metrics_table(
         valid_mask = y_true.notna()
         y_t = y_true[valid_mask].astype(int).to_numpy()
         scores = preds_df.loc[valid_mask, "cross_encoder_score"].astype(float).to_numpy()
-        y_p = (preds_df.loc[valid_mask, "utility"] == "Useful").astype(int).to_numpy()
+        blocked_valid = blocked.loc[valid_mask].to_numpy()
 
         if tune_threshold and len(np.unique(y_t)) > 1:
             tuned_thresh = find_optimal_useful_threshold(y_t, scores)
-            y_p = (scores >= tuned_thresh).astype(int)
+            y_p = ((scores >= tuned_thresh) & (~blocked_valid)).astype(int)
             rows.append(
                 {
                     "Category": "Calibration",
@@ -203,6 +227,10 @@ def compute_metrics_table(
                     "Value": round(float(tuned_thresh), 6),
                 }
             )
+        else:
+            y_p = (
+                (preds_df.loc[valid_mask, "utility"] == "Useful") & (~blocked_valid)
+            ).astype(int).to_numpy()
 
         acc = accuracy_score(y_t, y_p)
         prec = precision_score(y_t, y_p, zero_division=0)
@@ -264,6 +292,11 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Override grants marked Closed/Expired/Inactive to Poor",
     )
+    parser.add_argument(
+        "--no-strict-eligibility",
+        action="store_true",
+        help="Disable deterministic closed-round and nonprofit-only eligibility filtering",
+    )
     parser.add_argument("--batch-size", type=int, default=16, help="Inference batch size")
     parser.add_argument("--max-length", type=int, default=512, help="Max token length")
     parser.add_argument(
@@ -294,6 +327,7 @@ def main() -> None:
         bins=DEFAULT_BINS,
         useful_threshold=args.useful_threshold,
         gate_closed=args.gate_closed,
+        strict_eligibility=not args.no_strict_eligibility,
         batch_size=args.batch_size,
     )
 
@@ -308,10 +342,15 @@ def main() -> None:
         tune_threshold=args.tune_threshold,
     )
 
+    blocked_mask = _blocked_series(preds_df)
     if tuned_thresh is not None:
-        preds_df["y_pred_useful"] = (preds_df["cross_encoder_score"] >= tuned_thresh).astype(int)
+        preds_df["y_pred_useful"] = (
+            (preds_df["cross_encoder_score"] >= tuned_thresh) & (~blocked_mask)
+        ).astype(int)
     else:
-        preds_df["y_pred_useful"] = (preds_df["utility"] == "Useful").astype(int)
+        preds_df["y_pred_useful"] = (
+            (preds_df["utility"] == "Useful") & (~blocked_mask)
+        ).astype(int)
 
     pred_path = save_dataframe(preds_df, args.predictions_out, sheet_name="Predictions")
     metrics_path = save_dataframe(metrics_df, args.metrics_out, sheet_name="Metrics")
