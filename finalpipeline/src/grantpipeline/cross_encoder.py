@@ -1,13 +1,18 @@
-"""Stage-2 Cross-Encoder reranking, ordinal fit tier mapping, and threshold calibration."""
+"""Stage-2 Cross-Encoder training, reranking, fit tier mapping, and threshold calibration."""
 
 from __future__ import annotations
 
-from typing import Iterable, Sequence, Tuple
+from pathlib import Path
+from typing import Any, Iterable, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-from sentence_transformers import CrossEncoder
+import torch
+from sentence_transformers import CrossEncoder, InputExample
 from sklearn.metrics import f1_score
+from sklearn.model_selection import train_test_split
+from torch import nn
+from torch.utils.data import DataLoader
 
 FIT_LABELS = {
     0: "Poor",
@@ -105,6 +110,100 @@ def format_grant_for_cross_encoder(row: pd.Series | dict) -> str:
     return " | ".join(parts)
 
 
+class _BCEWithLogitsLoss:
+    """Fallback binary cross-entropy loss compatible across sentence-transformers versions."""
+
+    def __init__(self, model: CrossEncoder) -> None:
+        self.model = model
+        self.loss_fct = nn.BCEWithLogitsLoss()
+
+    def __call__(self, sentence_features: Any, labels: Any) -> Any:
+        logits = self.model(sentence_features)
+        return self.loss_fct(logits.view(-1), labels.view(-1).float())
+
+
+def train_cross_encoder_model(
+    pairs: Sequence[Tuple[str, str, float]],
+    output_dir: str = "./grant_cross_encoder_finetuned",
+    base_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    batch_size: int = 8,
+    epochs: int = 3,
+    warmup_steps: int = 10,
+    test_size: float = 0.2,
+    seed: int = 42,
+    max_length: int = 512,
+    learning_rate: float = 2e-5,
+) -> str:
+    """Fine-tune a CrossEncoder on (sentence_1, sentence_2, label) pairs and return saved path."""
+    if not pairs:
+        raise ValueError("Cannot train CrossEncoder with an empty pairs list.")
+
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+    pair_list = list(pairs)
+    if 0.0 < test_size < 1.0 and len(pair_list) >= 5:
+        binary_strata = [1 if float(p[2]) >= 0.5 else 0 for p in pair_list]
+        stratify = binary_strata if len(set(binary_strata)) > 1 else None
+        train_pairs, val_pairs = train_test_split(
+            pair_list,
+            test_size=test_size,
+            random_state=seed,
+            stratify=stratify,
+        )
+    else:
+        train_pairs, val_pairs = pair_list, []
+
+    model = CrossEncoder(base_model, num_labels=1, max_length=max_length)
+    train_examples = [
+        InputExample(texts=[str(s1), str(s2)], label=float(lbl))
+        for s1, s2, lbl in train_pairs
+    ]
+    train_dataloader = DataLoader(train_examples, shuffle=True, batch_size=batch_size)
+
+    try:
+        from sentence_transformers.cross_encoder.losses import BinaryCrossEntropyLoss
+
+        loss_fct: Any = BinaryCrossEntropyLoss(model=model)
+    except ImportError:
+        loss_fct = _BCEWithLogitsLoss(model=model)
+
+    fit_kwargs: dict[str, Any] = {
+        "train_dataloader": train_dataloader,
+        "loss_fct": loss_fct,
+        "epochs": epochs,
+        "warmup_steps": warmup_steps,
+        "optimizer_params": {"lr": learning_rate},
+        "show_progress_bar": True,
+    }
+
+    if val_pairs:
+        try:
+            from sentence_transformers.cross_encoder.evaluation import (
+                CEBinaryClassificationEvaluator,
+            )
+
+            val_examples = [
+                InputExample(texts=[str(s1), str(s2)], label=1 if float(lbl) >= 0.5 else 0)
+                for s1, s2, lbl in val_pairs
+            ]
+            fit_kwargs["evaluator"] = CEBinaryClassificationEvaluator.from_input_examples(
+                val_examples, name="val"
+            )
+            fit_kwargs["evaluation_steps"] = max(1, len(train_dataloader) // 2)
+        except ImportError:
+            pass
+
+    model.fit(**fit_kwargs)
+
+    out_path = Path(output_dir)
+    out_path.mkdir(parents=True, exist_ok=True)
+    model.save(str(out_path))
+    return str(out_path)
+
+
 class GrantCrossEncoder:
     """Wrapper around sentence-transformers CrossEncoder for grant reranking."""
 
@@ -133,7 +232,6 @@ class GrantCrossEncoder:
         pairs = [(profile_text, text) for text in grant_texts]
         scores = self.model.predict(pairs, batch_size=batch_size, show_progress_bar=False)
         scores = np.asarray(scores, dtype=float)
-        # Apply sigmoid if raw logits fall outside [0, 1]
         if scores.min() < 0.0 or scores.max() > 1.0:
             scores = 1.0 / (1.0 + np.exp(-scores))
         return np.clip(scores, 0.0, 1.0)
