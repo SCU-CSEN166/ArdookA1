@@ -69,9 +69,8 @@ class TrainingPair:
     sentence_2: str
     label: float
 
-
 def build_grant_text(row: pd.Series | dict) -> str:
-    """Build structured text putting eligibility and grant type before long descriptions."""
+    """Build structured text with eligibility, status, and disqualifiers before secondary notes."""
     program = str(row.get("program_english") or row.get("program") or "").strip()
     grant_type = str(row.get("grant_type") or "").strip()
     requirements = str(
@@ -80,14 +79,18 @@ def build_grant_text(row: pd.Series | dict) -> str:
     status = str(row.get("status") or "").strip()
     amount = str(row.get("amount") or "").strip()
     deadline = str(row.get("deadline") or "").strip()
+    disqualifier = str(row.get("disqualifier") or "").strip()
+    fit_rationale = str(row.get("fit_rationale") or "").strip()
 
     fields = [
         ("Program", program),
         ("Type", grant_type),
         ("Eligibility & Requirements", requirements),
+        ("Disqualifier / Concern", disqualifier),
         ("Status", status),
         ("Amount", amount),
         ("Deadline", deadline),
+        ("Fit Notes", fit_rationale),
     ]
     return " | ".join(f"{label}: {val}" for label, val in fields if val)
 
