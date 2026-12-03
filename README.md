@@ -230,7 +230,7 @@ F1-Score: Balance between recall and precision
 ### Individual contributions during that week
 | Member | Final implementation / evaluation / documentation contribution | Result (worked / partly / failed) | Evidence | Reflection / remaining work |
 |---|---|---|---|---|
-| Flora Li | Final Implementation will be done by the end of this week, documentation contribution is I filled out the Peer Testing |Worked| (https://github.com/SCU-CSEN166/ArdookA1/blob/main/floralifolder/Hidden_Test_Results_FloraWeek9.txt) | Combining models with Emily |
+| Flora Li | Final Implementation will be done by the end of this week, documentation contribution is I filled out the Peer Testing |Worked| https://github.com/SCU-CSEN166/ArdookA1/blob/main/floralifolder/Hidden_Test_Results_FloraWeek9.txt | Combining models with Emily |
 | Avner Chen | Set up and executed Team A4's suite in Google Colab | worked | https://colab.research.google.com/drive/1JZXAIvCXhXxo3Eo6Iq6XOcMLgrncUEsR#scrollTo=lhwGMLYyJppo | [Reflection] |
 |Emily Ramos | Assisted A4 with testing of our model, combined code from me and Flora's baselines in order to create a staged retrieval-and-reranking/enrichment pipeline| Worked | Final model outputs and evaluation metrics are in grant_recommendations_metrics_gated(FINAL).csv, grant_recommendations_predictions_gated(FINAL).xlsx | Updating README file to be clearer to a broader audience | 
 
