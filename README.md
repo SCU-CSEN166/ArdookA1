@@ -196,7 +196,7 @@ F1-Score: Balance between recall and precision
 |---|---|---|---|---|
 | Flora Li | Redid some of the threshold and coding parts of the model that I have done, and wrote some of the GitHub. | Partly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/FloraLiBaselinePlusEvalMetrics%20(3).ipynb  https://github.com/SCU-CSEN166/ArdookA1/blob/main/Hidden_Test_Results_FloraWeek9.txt | Work also on the foreign languages part and continue enhancing the model or switching to another stronger model by Week 10. |
 | Emily Ramos | Running/updating my cross_encoder pipeline | partial functioning by this week | [Link] | Run combined pipeline on hidden testset to improve model performance. |
-| Avner Chen | Reviewed hidden-test evaluation findings and helped update Week 8 README failure/improvement notes | Partly | [Link] | Expand edge-case and multilingual testing |
+| Avner Chen | Reviewed hidden-test evaluation findings | Partly | [Link] | Expand edge-case and multilingual testing |
 ---
 ---
 
@@ -229,7 +229,7 @@ F1-Score: Balance between recall and precision
 | Member | Final implementation / evaluation / documentation contribution | Result (worked / partly / failed) | Evidence | Reflection / remaining work |
 |---|---|---|---|---|
 | Flora Li | Final Implementation will be done by the end of this week, documentation contribution is I filled out the Peer Testing |Worked| https://github.com/SCU-CSEN166/ArdookA1/blob/main/floralifolder/Hidden_Test_Results_FloraWeek9.txt | Combining models with Emily |
-| Avner Chen | Set up and executed Team A4's suite in Google Colab | worked | https://colab.research.google.com/drive/1JZXAIvCXhXxo3Eo6Iq6XOcMLgrncUEsR#scrollTo=lhwGMLYyJppo | [Reflection] |
+| Avner Chen | Created synthetic/multilingual test examples, tested our pipeline, and helped polish the presentation and README Set up and executed Team A4's suite in Google Colab | worked | Avner_Chen_test_grants.xlsx, Avner_Chen_test_ranked_12.xlsx, Avner_Chen_Pipeline_Testing.ipynb | https://colab.research.google.com/drive/1JZXAIvCXhXxo3Eo6Iq6XOcMLgrncUEsR#scrollTo=lhwGMLYyJppo | [Reflection] |
 |Emily Ramos | Assisted A4 with testing of our model, combined code from me and Flora's baselines in order to create a staged retrieval-and-reranking/enrichment pipeline| Worked | Final model outputs and evaluation metrics are in grant_recommendations_metrics_gated(FINAL).csv, grant_recommendations_predictions_gated(FINAL).xlsx | Updating README file to be clearer to a broader audience | 
 
 
