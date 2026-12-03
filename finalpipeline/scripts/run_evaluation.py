@@ -200,7 +200,7 @@ def compute_metrics_table(
                 {
                     "Category": "Calibration",
                     "Metric": "Tuned Useful Threshold",
-                    "Value": round(float(tuned_thresh), 4),
+                    "Value": round(float(tuned_thresh), 6),
                 }
             )
 
