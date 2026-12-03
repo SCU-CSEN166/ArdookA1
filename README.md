@@ -164,10 +164,9 @@ F1-Score: Balance between recall and precision
 
 ### Individual contributions during that week
 | Member | Work completed | Result (worked / partly / failed) | Evidence | Next step |
-|---|---|---|---|---|
 | Emily Ramos | Began architecture for cross-encoder pipeline, which takes in synthetic data and is given to another file for evaluation. completing the model for stress-testing on unlabeled dataset. Completed this pipeline over the weekend with updated metrics for testing. | Complete | files will be uploaded—this is the model I am fine tuning: http://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2. | working on fixing minor syntax errors and making sure we are not overfitting. |
 | Flora Li | Created a new Baseline with Eval Metrics and created more synthetic data for training and testing purposes| Partly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/FloraLiBaselinePlusEvalMetrics%20(2).ipynb | Changing weights, getting more data, and work on eval metrics that are not nearly as good as I would like it to be. |
-| [Name] | [Specific work] | [Status] | [Link] | [Next step] |
+| Avner Chen | [Specific work] | [Status] | [Link] | [Next step] |
 ---
 
 ## Week 8 — Stress-Test: Reliability on Hidden Data
