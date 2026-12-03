@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any, Iterable, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
-import re
 import torch
 from datasets import Dataset
 from sentence_transformers import (
@@ -26,8 +26,7 @@ FIT_LABELS = {
     3: "Excellent",
 }
 
-# Calibrated for compressed fine-tuned sigmoid scores (~0.003-0.028):
-# [Poor/Moderate, Moderate/Strong (Useful cutoff), Strong/Excellent]
+# Calibrated thresholds: [Poor/Moderate, Moderate/Strong (Useful cutoff), Strong/Excellent]
 DEFAULT_BINS: Tuple[float, float, float] = (0.005, 0.012, 0.022)
 
 
@@ -125,6 +124,54 @@ def format_grant_for_cross_encoder(row: pd.Series | dict) -> str:
     return " | ".join(f"{label}: {val}" for label, val in fields if val)
 
 
+def apply_eligibility_gate(
+    df: pd.DataFrame,
+    allow_nonprofit_only: bool = False,
+    allow_closed: bool = False,
+) -> pd.DataFrame:
+    """Flag and downgrade grants with hard status, round, or nonprofit-only disqualifiers."""
+    out = df.copy()
+    status_col = (
+        out.get("status", pd.Series("", index=out.index))
+        .fillna("")
+        .astype(str)
+        .str.lower()
+    )
+    disq_col = (
+        out.get("disqualifier", pd.Series("", index=out.index))
+        .fillna("")
+        .astype(str)
+        .str.lower()
+    )
+    req_col = (
+        out.get("requirements", pd.Series("", index=out.index))
+        .fillna("")
+        .astype(str)
+        .str.lower()
+    )
+    combined = status_col + " " + disq_col + " " + req_col
+
+    blocked = pd.Series(False, index=out.index, dtype=bool)
+    if not allow_closed:
+        blocked |= status_col.str.contains(
+            r"\b(?:closed|expired|inactive|excluded|watchlist only|no active .* round|no current open call)\b",
+            regex=True,
+        )
+    if not allow_nonprofit_only:
+        blocked |= combined.str.contains(
+            r"\b(?:501\(c\)\(3\)|nonprofit[- ]only|for-profit structure is disqualifying|cannot directly apply if for-profit|only for .* nonprofit)\b",
+            regex=True,
+        )
+
+    out["eligibility_blocked"] = blocked.astype(bool)
+    out.loc[blocked, "predicted_fit_id"] = 0
+    out.loc[blocked, "predicted_fit"] = "Poor"
+    out.loc[blocked, "utility"] = "Not Useful"
+    if "y_pred_useful" in out.columns:
+        out.loc[blocked, "y_pred_useful"] = 0
+    return out
+
+
 def _pairs_to_dataset(pairs: Sequence[Tuple[str, str, float]]) -> Dataset:
     """Build a clean 3-column HF Dataset so loss functions never see extra columns."""
     return Dataset.from_dict(
@@ -202,53 +249,7 @@ def train_cross_encoder_model(
     trainer.train()
     model.save(str(out_path))
     return str(out_path)
-    
-def apply_eligibility_gate(
-    df: pd.DataFrame,
-    allow_nonprofit_only: bool = False,
-    allow_closed: bool = False,
-) -> pd.DataFrame:
-    """Flag and downgrade grants with hard status, round, or nonprofit-only disqualifiers."""
-    out = df.copy()
-    status_col = (
-        out.get("status", pd.Series("", index=out.index))
-        .fillna("")
-        .astype(str)
-        .str.lower()
-    )
-    disq_col = (
-        out.get("disqualifier", pd.Series("", index=out.index))
-        .fillna("")
-        .astype(str)
-        .str.lower()
-    )
-    req_col = (
-        out.get("requirements", pd.Series("", index=out.index))
-        .fillna("")
-        .astype(str)
-        .str.lower()
-    )
-    combined = status_col + " " + disq_col + " " + req_col
 
-    blocked = pd.Series(False, index=out.index)
-    if not allow_closed:
-        blocked |= status_col.str.contains(
-            r"\b(?:closed|expired|inactive|excluded|watchlist only|no active .* round|no current open call)\b",
-            regex=True,
-        )
-    if not allow_nonprofit_only:
-        blocked |= combined.str.contains(
-            r"\b(?:501\(c\)\(3\)|nonprofit[- ]only|for-profit structure is disqualifying|cannot directly apply if for-profit|only for .* nonprofit)\b",
-            regex=True,
-        )
-
-    out["eligibility_blocked"] = blocked
-    out.loc[blocked, "predicted_fit_id"] = 0
-    out.loc[blocked, "predicted_fit"] = "Poor"
-    out.loc[blocked, "utility"] = "Not Useful"
-    if "y_pred_useful" in out.columns:
-        out.loc[blocked, "y_pred_useful"] = 0
-    return out
 
 class GrantCrossEncoder:
     """Wrapper around sentence-transformers CrossEncoder for grant reranking."""
@@ -282,7 +283,7 @@ class GrantCrossEncoder:
             scores = 1.0 / (1.0 + np.exp(-scores))
         return np.clip(scores, 0.0, 1.0)
 
-def rerank(
+    def rerank(
         self,
         df: pd.DataFrame,
         profile_text: str,
