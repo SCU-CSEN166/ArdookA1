@@ -198,7 +198,7 @@ F1-Score: Balance between recall and precision
 |---|---|---|---|---|
 | [Name] | [Specific work] | [Status] | [Link] | [Next step] |
 | Flora Li | Redid some of the threshold and coding parts of the model that I have done, and wrote some of the GitHub. | Partly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/FloraLiBaselinePlusEvalMetrics%20(3).ipynb  https://github.com/SCU-CSEN166/ArdookA1/blob/main/Hidden_Test_Results_FloraWeek9.txt | Work also on the foreign languages part and continue enhancing the model or switching to another stronger model by Week 10. |
-| Emily Ramos | Running/updating my cross_encoder pipeline | [Status] | [Link] | [Next step] |
+| Emily Ramos | Running/updating my cross_encoder pipeline | partial functioning by this week | [Link] | Run combined pipeline on hidden testset to improve model performance. |
 ---
 
 ## Week 9 — Responsible AI, Peer Testing, and Final Delivery
@@ -293,7 +293,7 @@ CUDA_VISIBLE_DEVICES=0 python scripts/run_ranking.py "Copy of Ardook_Data_All_Gr
   --top-k-rerank 25 \
   --cross-encoder-path ./grant_cross_encoder_finetuned \
   --output-path tracker_ranked_combined.xlsx \
-  --profile "We are an early-stage, women-led technology startup and social impact venture focused on digital accessibility, caregiver support, and inclusive software tools."
+  --profile "We are an early-stage, women-led technology startup and social impact venture with branches in Armenia, Georgia, and the US focused on digital accessibility, caregiver support, and inclusive software tools."
 ```
 
 Option B: Multilingual or Custom Grant Sheet (NLLB-200 Translation + BGE-M3 + Cross-Encoder)
