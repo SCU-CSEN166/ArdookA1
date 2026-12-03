@@ -1,99 +1,185 @@
-import os
-from typing import List, Optional, Sequence
+"""Stage-2 Cross-Encoder reranking, ordinal fit tier mapping, and threshold calibration."""
+
+from __future__ import annotations
+
+from typing import Iterable, Sequence, Tuple
+
 import numpy as np
 import pandas as pd
-from sentence_transformers import CrossEncoder, InputExample
-from sklearn.model_selection import train_test_split
-from torch.utils.data import DataLoader
+from sentence_transformers import CrossEncoder
+from sklearn.metrics import f1_score
+
+FIT_LABELS = {
+    0: "Poor",
+    1: "Moderate",
+    2: "Strong",
+    3: "Excellent",
+}
+
+# Calibrated thresholds: [Poor/Moderate, Moderate/Strong (Useful cutoff), Strong/Excellent]
+DEFAULT_BINS: Tuple[float, float, float] = (0.05, 0.18, 0.70)
 
 
-FIT_LABELS = {0: "Poor", 1: "Moderate", 2: "Strong", 3: "Excellent"}
-DEFAULT_BINS = [0.2, 0.5, 0.8]
+def score_to_fit_id(
+    score: float,
+    bins: Sequence[float] = DEFAULT_BINS,
+) -> int:
+    """Map a continuous [0, 1] Cross-Encoder score to an ordinal fit ID (0..3)."""
+    if len(bins) != 3:
+        raise ValueError(f"Expected 3 bin thresholds, got {len(bins)}: {bins}")
+    t_mod, t_strong, t_exc = bins
+    if score < t_mod:
+        return 0
+    if score < t_strong:
+        return 1
+    if score < t_exc:
+        return 2
+    return 3
 
 
-def train_cross_encoder_model(
-    pairs: Sequence[tuple],
-    output_dir: str,
-    base_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
-    batch_size: int = 8,
-    epochs: int = 3,
-    warmup_steps: int = 10,
-    test_size: float = 0.2,
-    seed: int = 42,
-) -> str:
-    """
-    Fine-tune a CrossEncoder on `(sentence_1, sentence_2, label)` tuples and
-    verify that model weights and `config.json` are written to `output_dir`.
-    """
-    abs_output = os.path.abspath(output_dir)
-    os.makedirs(abs_output, exist_ok=True)
-
-    examples = [
-        InputExample(texts=[str(s1), str(s2)], label=float(label))
-        for s1, s2, label in pairs
-    ]
-    if not examples:
-        raise ValueError("Cannot fine-tune CrossEncoder on an empty pair list.")
-
-    train_exs, _ = train_test_split(examples, test_size=test_size, random_state=seed)
-    train_dataloader = DataLoader(train_exs, shuffle=True, batch_size=batch_size)
-
-    model = CrossEncoder(base_model, num_labels=1)
-    model.fit(
-        train_dataloader=train_dataloader,
-        epochs=epochs,
-        warmup_steps=warmup_steps,
-        output_path=abs_output,
-    )
-
-    if not os.path.exists(os.path.join(abs_output, "config.json")):
-        model.model.save_pretrained(abs_output)
-        model.tokenizer.save_pretrained(abs_output)
-
-    if not os.path.exists(os.path.join(abs_output, "config.json")):
-        raise RuntimeError(f"Failed to write CrossEncoder artifacts to {abs_output}")
-
-    return abs_output
+def fit_id_to_label(fit_id: int) -> str:
+    """Convert ordinal fit ID (0..3) to human-readable label."""
+    return FIT_LABELS.get(int(fit_id), "Poor")
 
 
-def load_cross_encoder(model_path: str, local_files_only: bool = True) -> CrossEncoder:
-    abs_path = os.path.abspath(model_path)
-    if not os.path.exists(abs_path) or not os.path.exists(os.path.join(abs_path, "config.json")):
-        raise FileNotFoundError(
-            f"CrossEncoder model directory or config.json not found at: {abs_path}"
+def fit_id_to_utility(fit_id: int) -> str:
+    """Map ordinal fit ID (0..3) to binary utility label."""
+    return "Useful" if int(fit_id) >= 2 else "Not Useful"
+
+
+def find_optimal_useful_threshold(
+    y_true: Iterable[int],
+    scores: Iterable[float],
+    grid: np.ndarray | None = None,
+) -> float:
+    """Select the score threshold maximizing binary F1 for Useful (Strong/Excellent)."""
+    y_arr = np.asarray(list(y_true), dtype=int)
+    s_arr = np.asarray(list(scores), dtype=float)
+    if grid is None:
+        grid = np.linspace(0.05, 0.85, 81)
+
+    best_thresh = DEFAULT_BINS[1]
+    best_f1 = -1.0
+    for t in grid:
+        preds = (s_arr >= t).astype(int)
+        score = f1_score(y_arr, preds, zero_division=0)
+        if score > best_f1:
+            best_f1 = float(score)
+            best_thresh = float(t)
+    return round(best_thresh, 4)
+
+
+def make_bins_with_useful_threshold(
+    useful_threshold: float,
+    base_bins: Sequence[float] = DEFAULT_BINS,
+) -> Tuple[float, float, float]:
+    """Construct valid 3-element bins centered on a custom Useful (Strong) cutoff."""
+    t_strong = float(useful_threshold)
+    t_mod = min(float(base_bins[0]), round(t_strong * 0.4, 4))
+    t_exc = max(float(base_bins[2]), round(min(0.95, t_strong + 0.35), 4))
+    return (t_mod, t_strong, t_exc)
+
+
+def format_grant_for_cross_encoder(row: pd.Series | dict) -> str:
+    """Format a grant row with eligibility and grant type first to prevent 512-token truncation."""
+    program = str(row.get("program_english") or row.get("program") or "").strip()
+    grant_type = str(row.get("grant_type") or "").strip()
+    requirements = str(
+        row.get("requirements_english") or row.get("requirements") or ""
+    ).strip()
+    status = str(row.get("status") or "").strip()
+    amount = str(row.get("amount") or "").strip()
+    deadline = str(row.get("deadline") or "").strip()
+
+    parts = [f"Program: {program}"]
+    if grant_type:
+        parts.append(f"Type: {grant_type}")
+    if requirements:
+        parts.append(f"Eligibility & Requirements: {requirements}")
+    if status:
+        parts.append(f"Status: {status}")
+    if amount:
+        parts.append(f"Benefit: {amount}")
+    if deadline:
+        parts.append(f"Deadline: {deadline}")
+    return " | ".join(parts)
+
+
+class GrantCrossEncoder:
+    """Wrapper around sentence-transformers CrossEncoder for grant reranking."""
+
+    def __init__(
+        self,
+        model_name_or_path: str = "./grant_cross_encoder_finetuned",
+        max_length: int = 512,
+        device: str | None = None,
+    ) -> None:
+        self.model_name_or_path = model_name_or_path
+        self.model = CrossEncoder(
+            model_name_or_path,
+            max_length=max_length,
+            device=device,
         )
-    return CrossEncoder(abs_path, local_files_only=local_files_only)
 
+    def predict_scores(
+        self,
+        profile_text: str,
+        grant_texts: Sequence[str],
+        batch_size: int = 16,
+    ) -> np.ndarray:
+        """Score (profile_text, grant_text) pairs in [0, 1]."""
+        if not grant_texts:
+            return np.array([], dtype=float)
+        pairs = [(profile_text, text) for text in grant_texts]
+        scores = self.model.predict(pairs, batch_size=batch_size, show_progress_bar=False)
+        scores = np.asarray(scores, dtype=float)
+        # Apply sigmoid if raw logits fall outside [0, 1]
+        if scores.min() < 0.0 or scores.max() > 1.0:
+            scores = 1.0 / (1.0 + np.exp(-scores))
+        return np.clip(scores, 0.0, 1.0)
 
-def score_grants_with_cross_encoder(
-    df: pd.DataFrame,
-    org_profile: str,
-    model_path: str = "./grant_cross_encoder_finetuned",
-    text_col: str = "grant_text",
-    bins: Optional[List[float]] = None,
-    local_files_only: bool = True,
-) -> pd.DataFrame:
-    """
-    Score `(org_profile, grant_text)` pairs using a trained CrossEncoder and attach
-    `cross_encoder_score`, `predicted_fit_id`, `predicted_fit`, `utility`, and `rerank_rank`.
-    """
-    if df.empty:
-        return df.copy()
+    def rerank(
+        self,
+        df: pd.DataFrame,
+        profile_text: str,
+        bins: Sequence[float] = DEFAULT_BINS,
+        useful_threshold: float | None = None,
+        gate_closed: bool = False,
+        batch_size: int = 16,
+    ) -> pd.DataFrame:
+        """Score, assign ordinal fit tiers, and sort a grant DataFrame by relevance."""
+        out = df.copy()
+        active_bins = (
+            make_bins_with_useful_threshold(useful_threshold, bins)
+            if useful_threshold is not None
+            else tuple(bins)
+        )
 
-    model = load_cross_encoder(model_path=model_path, local_files_only=local_files_only)
-    grant_texts = df[text_col].fillna("").astype(str).tolist()
-    pairs = [[org_profile, g_text] for g_text in grant_texts]
+        texts = [format_grant_for_cross_encoder(row) for _, row in out.iterrows()]
+        scores = self.predict_scores(profile_text, texts, batch_size=batch_size)
+        out["cross_encoder_score"] = scores
 
-    preds = np.asarray(model.predict(pairs), dtype=float)
-    active_bins = bins if bins is not None else DEFAULT_BINS
-    pred_labels = np.digitize(preds, bins=active_bins)
+        fit_ids = [score_to_fit_id(s, active_bins) for s in scores]
 
-    out = df.copy()
-    out["cross_encoder_score"] = preds
-    out["predicted_fit_id"] = pred_labels
-    out["predicted_fit"] = [FIT_LABELS.get(int(val), "Moderate") for val in pred_labels]
-    out["utility"] = ["Useful" if int(val) >= 2 else "Not Useful" for val in pred_labels]
+        if gate_closed and "status" in out.columns:
+            closed_mask = (
+                out["status"]
+                .fillna("")
+                .astype(str)
+                .str.strip()
+                .str.lower()
+                .isin({"closed", "expired", "inactive"})
+            )
+            fit_ids = [0 if is_closed else fid for fid, is_closed in zip(fit_ids, closed_mask)]
 
-    ranked = out.sort_values(by="cross_encoder_score", ascending=False).reset_index(drop=True)
-    ranked.insert(0, "rerank_rank", ranked.index + 1)
-    return ranked
+        out["predicted_fit_id"] = fit_ids
+        out["predicted_fit"] = [fit_id_to_label(fid) for fid in fit_ids]
+        out["utility"] = [fit_id_to_utility(fid) for fid in fit_ids]
+
+        out = out.sort_values(
+            by=["cross_encoder_score"],
+            ascending=False,
+            kind="mergesort",
+        ).reset_index(drop=True)
+        out.insert(0, "rerank_rank", np.arange(1, len(out) + 1))
+        return out
