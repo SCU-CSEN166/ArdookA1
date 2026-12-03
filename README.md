@@ -78,7 +78,7 @@ The model needs to be tested with more real grant data in the future rather than
 |---|---|---|---|
 |Emily | Data collection and model testing|Repository setup and preliminary plan| Find suitable data to supplement the current data|
 |Flora|Data and models|Creating Fake/Synthetic Data plan, and wrote the Evaluation examples, Human Verification, and failure cases to watch. I also found the models that we will use in training of our datasets. Introduced more metrics that we could use to evaluate our models. |Find real data that aren't aligned with Ardook just to test the model more to make sure it is accurate or precise|
-| Avner | Models and evalatuation metrics | Helped define detailed evaluation metrics and model/evaluation criteria in the initial plan | Research additional candidate models and test pipeline behavior as data and baselines take shape |
+| Avner | Models and evalatuation metrics | Helped define evaluation metrics and model/evaluation criteria in the initial plan | Research additional candidate models and test pipeline behavior as data and baselines take shape |
 ---
 
 ## Week 6 — Build: Working Baseline
@@ -107,7 +107,7 @@ The model needs to be tested with more real grant data in the future rather than
 | [Name] | [Specific contribution] | [Status] | [Link] | [Next step] |
 | Flora Li | Model Usage, Model Evaluation, Data Finding/Making, Writing of this ReadMe file, Making of the Python code (using AI)| Worked mostly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/FloraLiBaseline.ipynb | Work on making a better model by utilizing other metrics and looking into more models that could be used|
 | Emily Ramos | Testing of model, README maintenance | Worked, for most part  | [[Link]](https://github.com/SCU-CSEN166/ArdookA1/tree/main/cross_encoder_pipeline) | Work on understanding results and performing comprehensive evaluation of model's performance |
-| Avner Chen | Evalutation Metric and Model Finding, Editing ReadMe file |  |
+| Avner Chen | Evalutation Metric and Model Finding, Editing ReadMe file Defined evaluation metrics, researched candidate models, and updated README | Missed Week 6 lab; catch up with teammates and begin testing pipeline outputs in Week 7 |
 ---
 
 ## Week 7 — Evaluate: Results Checkpoint
