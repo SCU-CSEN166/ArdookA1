@@ -335,8 +335,8 @@ PYTHONPATH=src python3 scripts/run_evaluation.py \
   --model-path ./grant_cross_encoder_finetuned \
   --profile combined \
   --tune-threshold \
-  --predictions-out tracker_eval_predictions.xlsx \
-  --metrics-out tracker_eval_metrics.csv
+  --predictions-out grant_recommendations_predictions_gated.xlsx \
+  --metrics-out grant_recommendations_metrics_gated.csv
 ```
 Expected Outputs:
 - hidden_test_predictions.xlsx (or --predictions-out): Row-level predictions including rerank_rank, cross_encoder_score, predicted_fit_id, predicted_fit (Poor, Moderate, Strong, Excellent), utility (Useful vs. Not Useful), and ground-truth labels (if present).
