@@ -173,7 +173,7 @@ F1-Score: Balance between recall and precision
 - **Submitted system version / commit:** [Commit hash]
 - [Flora's GitHublink: https://github.com/SCU-CSEN166/ArdookA1/blob/main/FloraLiBaselinePlusEvalMetrics%20(3).ipynb]
 - **Hidden-test metrics and leaderboard result:** [Results, when available] 
-  [Flora's test case link: https://github.com/SCU-CSEN166/ArdookA1/blob/main/Hidden_Test_Results_Flora.txt]
+  [Flora's test case link: https://github.com/SCU-CSEN166/ArdookA1/blob/main/floralifolder/Hidden_Test_Results_Flora.txt]
 - **Difference from development results:** [Compare; do not assume the hidden set is identical] [One thing that I (Flora) noticed was that for my model, the hidden test has a lower precision, but a higher recall score when the hidden test is compared against the training threshold.]
 
 | Failure case / category | What went wrong | Possible cause | Severity / user impact | Proposed fix |
