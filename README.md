@@ -240,7 +240,7 @@ F1-Score: Balance between recall and precision
 - [ ] Responsible AI considerations and human oversight are discussed
 - [ ] Every team member's contributions are documented for every week
 
-**Final commit / release:** [Commit hash or tag]
+**Final commit / release:** Final model outputs and evaluation metrics are in grant_recommendations_metrics_gated(FINAL).csv, grant_recommendations_predictions_gated(FINAL).xlsx
 
 ---
 
