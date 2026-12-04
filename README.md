@@ -145,15 +145,13 @@ F1-Score: Balance between recall and precision
 
 | System / version | Metric 1 | Metric 2 | Notes |
 |---|---:|---:|---|
-| Baseline | [Value] | [Value] | [Notes] |
-| Current | [Value] | [Value] | [Notes] |
 | Flora's Baseline (choosing two metrics)| Precision = 0.9375 | Recall = 0.3571 | The Precision is better than the Recall, which means there needs more work on the model on training relevant grants |
 | Flora's Current (using testing data) | Precision = 1 | Recall: 0.1818 | The model performs poorly on the relevant data, but precision is good. So more focused on training the recall part. |
 
 ### Successes, failures, and interpretation
 | Example / category | Expected behavior | Actual behavior | Success or failure? | Likely reason |
 |---|---|---|---|---|
-| cross-encoder pipeline | input is a pair: query + document. The output is a single numerical score that shows how relevant doc is to query (between 0 to 1) | partial implementation—needs to be completed; Eventually, the pipeline was able to display a variety of important metrics for evaluation. | partial success | [Hypothesis] |
+| cross-encoder pipeline | input is a pair: query + document. The output is a single numerical score that shows how relevant doc is to query (between 0 to 1) | partial implementation—needs to be completed; Eventually, the pipeline was able to display a variety of important metrics for evaluation. | partial success | Rudimentary implemntation—not polished for reproduction  |
 | Precision | Have a strong precision score| The precision has increased from 0.9375 to 1| Success| My model identifies grants that are actually relevant while reducing the number of irrelevant grants.|
 | Recall | Have a strong recall score | Recall has decreased from 0.3571 to 0.1818| Failure | Use more training examples and identify more relevant words.|
 
@@ -195,7 +193,7 @@ F1-Score: Balance between recall and precision
 | Member | Work completed | Result (worked / partly / failed) | Evidence | Next step |
 |---|---|---|---|---|
 | Flora Li | Redid some of the threshold and coding parts of the model that I have done, and wrote some of the GitHub. | Partly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/FloraLiBaselinePlusEvalMetrics%20(3).ipynb  https://github.com/SCU-CSEN166/ArdookA1/blob/main/Hidden_Test_Results_FloraWeek9.txt | Work also on the foreign languages part and continue enhancing the model or switching to another stronger model by Week 10. |
-| Emily Ramos | Running/updating my cross_encoder pipeline | partial functioning by this week | [Link] | Run combined pipeline on hidden testset to improve model performance. |
+| Emily Ramos | Running/updating my cross_encoder pipeline | partial functioning by this week | 3bf63b0cec96d47ec379af70149b315902460d5c | Run combined pipeline on hidden testset to improve model performance. |
 | Avner Chen | Ran pipeline with hidden-test and reviewed findings | Partly | [Link] | Expand edge-case and multilingual testing |
 ---
 ---
