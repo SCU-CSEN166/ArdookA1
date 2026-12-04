@@ -179,7 +179,7 @@ F1-Score: Balance between recall and precision
 | Failure case / category | What went wrong | Possible cause | Severity / user impact | Proposed fix |
 |---|---|---|---|---|
 | Precision | I (Flora) noticed that in the hidden test case, the Precision was 0.75, but in the training/testing that I have done the precision score was 0.9375. | I believe that the possible cause was that I had set a threshold as np.linspace(X_train.min(), X_train.max(), 100) but it is too restrictive, so I decided to use a different approach. | The severity isn't that much, but since most of the data points of the hidden test case had a score of 0.7 or more, but it could be improved. | I changed the threshold to thresholds = np.linspace(0.05, 0.95, 91). |
-| [Case 2] | [Observation] | [Hypothesis] | [Impact] | [Fix] |
+| Failure in program execution (crossencoder pipeline)  | There was an issue where if multiple GPUs were available, an error was present because the pipeline wasn't sure which one to run on  | Simply did not know the syntax to fix it, and even when I Googled, the issue still arose | Completely prevented pipeline from executing, even though previous steps (such as finetuning the cross encoder) were fine. | Searched after class to find correct terminal commands and added some lines in the code to prevent error |
 | [Case 3] | [Observation] | [Hypothesis] | [Impact] | [Fix] |
 
 ### Changes attempted after stress-testing
