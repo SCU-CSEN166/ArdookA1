@@ -104,7 +104,7 @@ The model needs to be tested with more real grant data in the future rather than
 |---|---|---|---|---|
 | Flora Li | Model Usage, Model Evaluation, Data Finding/Making, Writing of this ReadMe file, Making of the Python code (using AI)| Worked mostly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/floralifolder/FloraLiOriginalBaseline.ipynb | Work on making a better model by utilizing other metrics and looking into more models that could be used|
 | Emily Ramos | Testing of model, README maintenance | Worked, for most part  | [[Link]](https://github.com/SCU-CSEN166/ArdookA1/tree/main/cross_encoder_pipeline) | Work on understanding results and performing comprehensive evaluation of model's performance |
-| Avner Chen | README updating, nothing implemented this week | Incomplete | N/A | Missed Week 6 lab; catch up with teammates in Week 7 |
+| Avner Chen | README maintenence, nothing implemented this week | Incomplete | N/A | Missed Week 6 lab; catch up with teammates in Week 7 |
 ---
 
 ## Week 7 — Evaluate: Results Checkpoint
