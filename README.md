@@ -102,7 +102,7 @@ The model needs to be tested with more real grant data in the future rather than
 ### Individual contributions during that week
 | Member | What I personally implemented/tested | Result (worked / partly / failed) | Evidence (commit, PR, experiment) | Blocker / next step |
 |---|---|---|---|---|
-| Flora Li | Model Usage, Model Evaluation, Data Finding/Making, Writing of this ReadMe file, Making of the Python code (using AI)| Worked mostly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/FloraLiBaseline.ipynb | Work on making a better model by utilizing other metrics and looking into more models that could be used|
+| Flora Li | Model Usage, Model Evaluation, Data Finding/Making, Writing of this ReadMe file, Making of the Python code (using AI)| Worked mostly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/floralifolder/FloraLiOriginalBaseline.ipynb | Work on making a better model by utilizing other metrics and looking into more models that could be used|
 | Emily Ramos | Testing of model, README maintenance | Worked, for most part  | [[Link]](https://github.com/SCU-CSEN166/ArdookA1/tree/main/cross_encoder_pipeline) | Work on understanding results and performing comprehensive evaluation of model's performance |
 | Avner Chen | Review baseline setup and evaluation options asynchronously | Incomplete | N/A | Missed Week 6 lab; catch up with teammates and begin testing pipeline outputs in Week 7 |
 ---
@@ -162,7 +162,7 @@ F1-Score: Balance between recall and precision
 | Member | Work completed | Result (worked / partly / failed) | Evidence | Next step |
 |---|---|---|---|---|
 | Emily Ramos | Began architecture for cross-encoder pipeline, which takes in synthetic data and is given to another file for evaluation. completing the model for stress-testing on unlabeled dataset. Completed this pipeline over the weekend with updated metrics for testing. | Complete | files will be uploaded—this is the model I am fine tuning: http://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2. | working on fixing minor syntax errors and making sure we are not overfitting. |
-| Flora Li | Created a new Baseline with Eval Metrics and created more synthetic data for training and testing purposes| Partly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/FloraLiBaselinePlusEvalMetrics%20(2).ipynb | Changing weights, getting more data, and work on eval metrics that are not nearly as good as I would like it to be. |
+| Flora Li | Created a new Baseline with Eval Metrics and created more synthetic data for training and testing purposes| Partly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/floralifolder/FloraLiBaselinePlusEvalMetricsBeforeHiddenTest.ipynb | Changing weights, getting more data, and work on eval metrics that are not nearly as good as I would like it to be. |
 | Avner Chen | Reviewed preliminary evaluation metrics and updated Week 7 evaluation rationales and README documentation | Partly | [Link] | Help analyze hidden-test failure cases and prepare edge-case grant tests |
 ---
 
@@ -191,7 +191,7 @@ F1-Score: Balance between recall and precision
 ### Individual contributions during that week
 | Member | Work completed | Result (worked / partly / failed) | Evidence | Next step |
 |---|---|---|---|---|
-| Flora Li | Redid some of the threshold and coding parts of the model that I have done, and wrote some of the GitHub. | Partly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/FloraLiBaselinePlusEvalMetrics%20(3).ipynb  https://github.com/SCU-CSEN166/ArdookA1/blob/main/Hidden_Test_Results_FloraWeek9.txt | Work also on the foreign languages part and continue enhancing the model or switching to another stronger model by Week 10. |
+| Flora Li | Redid some of the threshold and coding parts of the model that I have done, and wrote some of the GitHub. | Partly | https://github.com/SCU-CSEN166/ArdookA1/blob/main/floralifolder/FloraLiBaselinePlusEvalMetricsAfterHiddenTestAndFinalForeignLanguagesPipeline.ipynb  https://github.com/SCU-CSEN166/ArdookA1/blob/main/floralifolder/Hidden_Test_Results_FloraWeek9.txt | Work also on the foreign languages part and continue enhancing the model or switching to another stronger model by Week 10. |
 | Emily Ramos | Running/updating my cross_encoder pipeline | partial functioning by this week | 3bf63b0cec96d47ec379af70149b315902460d5c | Run combined pipeline on hidden testset to improve model performance. |
 | Avner Chen | Ran pipeline with hidden-test and reviewed findings | Partly | [Link] | Expand edge-case and multilingual testing |
 ---
@@ -225,7 +225,7 @@ F1-Score: Balance between recall and precision
 ### Individual contributions during that week
 | Member | Final implementation / evaluation / documentation contribution | Result (worked / partly / failed) | Evidence | Reflection / remaining work |
 |---|---|---|---|---|
-| Flora Li | Final Implementation will be done by the end of this week, documentation contribution is I filled out the Peer Testing |Worked| https://github.com/SCU-CSEN166/ArdookA1/blob/main/floralifolder/Hidden_Test_Results_FloraWeek9.txt | Combining models with Emily |
+| Flora Li | Final Implementation will be done by the end of this week, documentation contribution is I filled out the Peer Testing |Worked| https://github.com/SCU-CSEN166/ArdookA1/blob/main/floralifolder/Hidden_Test_Results_FloraWeek9.txt| Combining models with Emily |
 | Avner Chen | Created synthetic/multilingual test examples and tested final pipeline | worked | Avner_Chen_test_grants.xlsx, Avner_Chen_test_ranked_12.xlsx, Avner_Chen_Pipeline_Testing.ipynb | Make presentation and update README |
 |Emily Ramos | Assisted A4 with testing of our model, combined code from me and Flora's baselines in order to create a staged retrieval-and-reranking/enrichment pipeline| Worked | Final model outputs and evaluation metrics are in grant_recommendations_metrics_gated(FINAL).csv, grant_recommendations_predictions_gated(FINAL).xlsx | Updating README file to be clearer to a broader audience | 
 
