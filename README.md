@@ -185,7 +185,7 @@ F1-Score: Balance between recall and precision
 ### Changes attempted after stress-testing
 | Change | Worked? (Yes / Partly / No) | Evidence | Keep, revise, or revert? |
 |---|---|---|---|
-| [Change] | [Status] | [Result] | [Decision] |
+| syntax changes in terminal commands | yes | 3834e217e0e0c47b710d2be0e4c3bdf77836849f, 3bf63b0cec96d47ec379af70149b315902460d5c | Keep—was able to get a preliminary combined pipeline working, but accuracy/recall was not ideal. |
 | Flora's change of np.linspace(0.05, 0.95, 91)| Partly | The precision remained the same, but the accuracy improved to 0.8, and the ROC-AUC score improved to 0.875.| I would revise a little bit more before Week 10 over the Thanksgiving break.|
 
 ### Individual contributions during that week
