@@ -246,6 +246,21 @@ F1-Score: Balance between recall and precision
 
 ## Setup and Reproducibility (keep updated)
 
+### Repository structure
+```text
+finalpipeline/
+├── README.md
+├── requirements.txt
+├── scripts/
+│   ├── train_cross_encoder.py
+│   ├── run_ranking.py
+│   └── run_evaluation.py
+└── src/
+    └── grantpipeline/
+        ├── cross_encoder.py
+        └── io.py
+```
+
 # Requirements/Setup
 Python 3.9+
 
@@ -312,18 +327,10 @@ name_english and requirements_english (when --translate is enabled)
 Second-stage Cross-Encoder columns (rerank_rank, cross_encoder_score, predicted_fit_id, predicted_fit, utility)
 .cache/translations.json (when --translate is enabled): Persistent JSON cache of NLLB-200 translations reused automatically on subsequent runs.
 
-### Repository structure
-```text
-project/
-├── README.md
-├── requirements.txt
-├── src/
-├── tests/
-├── evaluation/
-└── examples/
-```
 ## #3. Evaluate Model Performance
-Run scripts/run_evaluation.py against a test dataset to generate row-level predictions and summary metrics. 
+Run scripts/run_evaluation.py against a labeled test dataset to generate row-level predictions and summary classification metrics. Strict eligibility gating (filtering closed rounds and nonprofit-only calls) is enabled by default; pass --no-strict-eligibility to disable it.
+
+Autotuned threshold:
 ```bash
 PYTHONPATH=src python3 scripts/run_evaluation.py \
   --test-file "Copy of Ardook_Data_All_Grant_Recommendations_UPDATED_v3.xlsx" \
@@ -340,11 +347,11 @@ Expected Outputs:
 
 ### Troubleshooting
 
-Changing grant spreadsheet: Drop any .xlsx file into the folder and update the candidate filename list near the top of evaluate_grant_pipeline.py. The script automatically maps common column variations (such as Program, Grant Name, or Title, and Core Requirements or Requirements).
+Changing the grant spreadsheet: Pass any .xlsx or .csv path via --test-file (in scripts/run_evaluation.py) or as the positional input argument (in scripts/run_ranking.py). grantpipeline/io.py automatically maps common column variations (such as Program / Grant Name / Title and Core Requirements / Requirements).
 
-Changing the organizational profile: Open evaluate_grant_pipeline.py and edit the org_profile string variable to tailor recommendations to a different startup or organization.
+Changing the organizational profile: Pass --profile combined, --profile ardook, --profile ardook_data, or a custom profile string on the command line—no code edits required.
 
-No GPU available: If running on a standard laptop without an NVIDIA GPU, remove or comment out os.environ["CUDA_VISIBLE_DEVICES"] = "0" at the top of fine_tune_cross_encoder.py so PyTorch defaults cleanly to the CPU.
+No GPU available: Omit CUDA_VISIBLE_DEVICES=0 when running on CPU/macOS; PyTorch and sentence-transformers will automatically fall back to CPU.
 
-Excel read errors (Missing optional dependency 'openpyxl'): Run pip install openpyxl in the terminal and re-run the script.
+Excel read/write errors (Missing optional dependency 'openpyxl'): Run pip install openpyxl and re-run the command.
 
